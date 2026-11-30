@@ -9,10 +9,10 @@ L=data/processed/generation.log
 M="queue restarted on 30 Nov"
 export PYTHONWARNINGS=ignore HF_HUB_OFFLINE=1 PYTHONUNBUFFERED=1
 
-wait_for() {  # marker
-  until sed -n "/$M/,\$p" "$L" | grep -q "$1"; do
+wait_for() {  # marker; no grep -q under pipefail (SIGPIPE would kill this script)
+  until sed -n "/$M/,\$p" "$L" | grep "$1" > /dev/null; do
     sleep 60
-    if ! screen -ls | grep -q acrdl-gen; then
+    if ! pgrep -f "scripts/run_all_generation.sh" > /dev/null; then
       echo "generation queue disappeared while waiting for '$1' at $(date '+%H:%M')"
       return 1
     fi
@@ -20,7 +20,7 @@ wait_for() {  # marker
 }
 
 if [ ! -f results/wording_full/summary.json ]; then
-  wait_for "=== wording pass done ===" || exit 1
+  wait_for "=== quixbugs (2026-11-30" || exit 1
   echo "=== wording analysis ($(date '+%H:%M')) ===" | tee -a "$L"
   nice -n 15 .venv/bin/python scripts/wording_analysis.py --out results/wording_full --perm 1000 \
     >> "$L" 2>&1
