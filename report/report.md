@@ -385,7 +385,27 @@ show both why disagreement alone is not enough and where our labels are noisy.
 
 ## 9. Conclusion
 
-**[RESULTS PENDING]**
+We built an automated reviewer for LLM-generated repairs that separates two reasons a
+patch can be suspicious: it may pass the visible tests while breaking intended
+behaviour, or the specification may not decide what the intended behaviour is. The
+reviewer combines a pretrained code encoder with execution evidence gathered by
+running every candidate on generated inputs, groups candidates by behaviour, and
+returns one of three verdicts — correct, overfitting or spec-ambiguous — without a
+reference fix. Labels come from hidden tests and from controlled underspecification,
+so no manual labelling was needed.
+
+On the full benchmark (**[FINAL NUMBERS PENDING]**: bugs, patches, per-class counts),
+the empirical picture is mixed. **[FINAL NUMBERS PENDING: main comparison]** The
+simple disagreement rule is a strong baseline, and the learned reviewer's distinct
+advantage is safety: at the conservative operating point it accepts no overfitting
+patches, but it also rejects a substantial share of correct ones. The ablations show
+that the execution evidence, not the code encoder alone, carries most of the signal.
+On the wording intervention, candidates almost never disagreed on inputs where the
+docstring was silent; type annotations and natural conventions appear to act as a
+hidden specification that rewording does not remove. We report this negative result
+alongside the positive ones: a three-way reviewer is feasible and safe, but on small
+models a cheap rule may be just as effective, and the discovery that a spec is silent
+may need something stronger than paraphrase.
 
 ## Reproducibility
 
