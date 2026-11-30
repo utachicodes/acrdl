@@ -287,9 +287,23 @@ the false-alarm rate and power at alpha = 0.05, and a pooled per-bug version (Fi
 |---|---|
 | Tests only | Accept every plausible patch (the status quo) |
 | Disagreement rule | Ambiguous whenever candidates split into several behaviours; majority cluster correct |
+| Semantic entropy | SpecFix / Code-MUE style: entropy of the behaviour-cluster sizes; high entropy means ambiguous |
 | PATCH-SIM style | Reject patches whose behaviour on stable inputs deviates from the buggy program |
 | Static features + gradient boosting | ODS/Prism-style classifier on the evidence vector, no code |
 | LLM as judge | The same 1.5B model asked for a one-word three-way verdict |
+
+Most existing patch-correctness tools cannot be run directly on our data: PATCH-SIM,
+ODS and Prism target Java and Defects4J; APPT is built for Java; Invalidator needs the
+developer's reference fix, which our setting does not have; SpecFix and Code-MUE need a
+paid LLM API or cluster programs generated for a different task. Rather than quote
+numbers from papers that used different bugs and different data, we reimplement the
+core signal of each tool on exactly our Python benchmark: a PATCH-SIM-style behaviour
+rule, an ODS/Prism-style static classifier, a code-only encoder for APPT, the same
+1.5B model as an LLM judge for RePaCA, and a semantic-entropy rule for SpecFix and
+Code-MUE, whose threshold is tuned on the training split as in the original work.
+Every baseline and every model variant sees the same training data, the same
+calibration data and the same test bugs, which makes the comparison fairer than a
+comparison against published figures.
 
 **Metrics.** Macro-F1 over the three classes; false-accept rate (overfitting patches
 accepted as correct, the safety metric); recall of correct patches; abstention
@@ -363,6 +377,11 @@ show both why disagreement alone is not enough and where our labels are noisy.
   MBPP+ subset is reported separately for this reason.
 - **Sandbox.** Generated code runs in a separate process with time and memory limits but
   without file-system or network isolation.
+- **One excluded bug.** `HumanEval/129#hef` was never sent to the generator: the Apple
+  GPU produced NaN logits for that prompt in both float16 and bfloat16, and each
+  attempt left GPU memory in a state that slowed every later bug. The bug id and the
+  reason are recorded in `data/skip_generation.tsv`, so 147 rather than 148
+  HumanEvalFix bugs contribute patches.
 
 ## 9. Conclusion
 
