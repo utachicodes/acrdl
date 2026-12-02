@@ -1,0 +1,12 @@
+Automated Code Review and Program Repair System Using Deep Learning
+demo: offline toy benchmark, scripted candidates, disagreement-rule predictor
+
+[toy/count_vowels] bug toy/count_vowels#0
+  candidates: 4   plausible: 3   inputs executed: 104   behaviour clusters: 2
+  patch  plausible  preserve  agree cluster smell  verdict
+  c0     yes            1.00   1.00       0     0  CORRECT
+  c1     yes            1.00   1.00       0     0  CORRECT
+  c2     yes            1.00   0.20       1     1  OVERFITTING
+  c3     no                -      -       -     -  filtered (fails visible tests)
+
+summary: CORRECT=2, OVERFITTING=1, AMBIGUOUS=0

@@ -1,0 +1,18 @@
+Automated Code Review and Program Repair System Using Deep Learning
+demo: offline toy benchmark, scripted candidates, disagreement-rule predictor
+
+[toy/average~underspec] bug toy/average#0
+  note: an edge-case clause was removed from this spec (controlled underspecification)
+  candidates: 5   plausible: 5   inputs executed: 98   behaviour clusters: 4
+  patch  plausible  preserve  agree cluster smell  verdict
+  c0     yes            1.00   1.00       0     0  AMBIGUOUS
+  c1     yes            1.00   1.00       0     0  AMBIGUOUS
+  c2     yes            0.89   0.99       1     0  AMBIGUOUS
+  c3     yes            0.89   0.99       2     0  AMBIGUOUS
+  c4     yes            1.00   0.10       3     1  OVERFITTING
+  spec ambiguous at input ([],):
+    ok:0.0                       <- c0, c1
+    error:ZeroDivisionError      <- c2
+    ok:None                      <- c3
+
+summary: CORRECT=0, OVERFITTING=1, AMBIGUOUS=4

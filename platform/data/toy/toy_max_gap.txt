@@ -1,0 +1,11 @@
+Automated Code Review and Program Repair System Using Deep Learning
+demo: offline toy benchmark, scripted candidates, disagreement-rule predictor
+
+[toy/max_gap] bug toy/max_gap#0
+  candidates: 3   plausible: 3   inputs executed: 108   behaviour clusters: 2
+  patch  plausible  preserve  agree cluster smell  verdict
+  c0     yes            1.00   1.00       0     0  CORRECT
+  c1     yes            1.00   1.00       0     0  CORRECT
+  c2     yes            0.88   0.64       1     0  OVERFITTING
+
+summary: CORRECT=2, OVERFITTING=1, AMBIGUOUS=0

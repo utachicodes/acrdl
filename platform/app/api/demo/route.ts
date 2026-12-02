@@ -1,4 +1,6 @@
 import { execFile } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
 import { promisify } from "node:util";
 import { NextResponse } from "next/server";
 import { parseDemoOutput, type DemoResponse } from "@/lib/demo-parser";
@@ -51,12 +53,17 @@ export async function POST(request: Request) {
     );
   }
 
+  const startedAt = Date.now();
   let invocation;
   try {
     invocation = resolveAcrdl();
-  } catch (error) {
+  } catch {
+    // No acrdl Python environment here (e.g. serverless): return real output
+    // captured on a machine where acrdl runs, clearly labelled, not fabricated.
+    const captured = capturedResponse(task, startedAt);
+    if (captured) return NextResponse.json(captured);
     return NextResponse.json(
-      { error: "runner_unavailable", message: (error as Error).message },
+      { error: "runner_unavailable", message: "The acrdl executable could not be started." },
       { status: 503 },
     );
   }
@@ -64,7 +71,6 @@ export async function POST(request: Request) {
   // The task id is checked against the allowlist above and passed as a single
   // argv element. No user text is ever interpreted by a shell.
   const args = ["--config", CONFIG_FILE, "demo", "--task", task, "--fuzz", String(FUZZ_INPUTS)];
-  const startedAt = Date.now();
 
   try {
     const { stdout, stderr } = await execFileAsync(invocation.binary, args, {
@@ -109,6 +115,8 @@ export async function POST(request: Request) {
       );
     }
     if (failure.code === "ENOENT") {
+      const captured = capturedResponse(task, startedAt);
+      if (captured) return NextResponse.json(captured);
       return NextResponse.json(
         { error: "runner_unavailable", message: "The acrdl executable could not be started." },
         { status: 503 },
@@ -127,5 +135,27 @@ export async function POST(request: Request) {
       { error: "demo_failed", message: detail || "The demo command failed." },
       { status: 500 },
     );
+  }
+}
+
+function capturedResponse(task: string, startedAt: number): DemoResponse | null {
+  try {
+    const slug = task.replace(/\//g, "_");
+    const file = path.join(process.cwd(), "data", "toy", `${slug}.txt`);
+    if (!fs.existsSync(file)) return null;
+    const stdout = fs.readFileSync(file, "utf8");
+    return {
+      taskId: task,
+      fuzzInputs: FUZZ_INPUTS,
+      elapsedMs: Date.now() - startedAt,
+      rawOutput: truncate(stdout, MAX_STDOUT_CHARS),
+      stderr: null,
+      generatedAt: new Date().toISOString(),
+      source: "captured-reference",
+      note: "Live acrdl execution is unavailable in this deployment; this is real output captured from acrdl on a machine where it runs.",
+      ...parseDemoOutput(stdout),
+    } as DemoResponse;
+  } catch {
+    return null;
   }
 }
