@@ -2,8 +2,8 @@
 
 *Ambiguity-aware assessment of LLM-generated patches*
 
-Deep Learning final project report. Draft of 24 November 2026: sections marked
-**[RESULTS PENDING]** are filled in once the experiments finish.
+Deep Learning final project report, 2 December 2026. All results are from the
+final run on the complete dataset; see `results/final/` and `results/wording_full/`.
 
 ## Abstract
 
@@ -23,11 +23,14 @@ from overfitting patches, and *controlled underspecification* (deleting an edge-
 clause and its tests from a specification) creates inputs on which the specification
 is known to be silent. On 978 bug instances from HumanEvalFix, MBPP+, QuixBugs and
 controlled ambiguous variants, with 6,083 plausible patches generated on a laptop by
-Qwen2.5-Coder-1.5B, the reviewer accepts no overfitting patches at its conservative
-operating point while the simple disagreement rule remains the strongest baseline on
-macro-F1; the wording intervention is a negative result. The contribution is the
-three-way formulation, the automatic labels and the honest comparison, not a claimed
-win over every baseline. **[FINAL NUMBERS PENDING]**.
+Qwen2.5-Coder-1.5B, the calibrated reviewer accepts only 2.7% of overfitting patches
+versus 50% for the disagreement rule, but keeps only 9% of correct patches versus 86%,
+and it does not beat the baselines on macro-F1 (0.113 versus 0.533). The wording
+intervention is also a negative result. The contribution is the three-way formulation,
+the automatic labels and the honest comparison, not a claimed win over the baselines.
+**On 6,060 patches after the documented exclusions, macro-F1 0.113 vs 0.533,
+false-accept 0.027 vs 0.501, correct recall 0.092 vs 0.861, paired bootstrap
+p < 0.001 against disagreement.**
 
 ## 1. Introduction
 
@@ -395,8 +398,8 @@ validation; a threshold is fitted only when its class has at least 10 out-of-fol
 This cut the spread to plus or minus 0.06. We also report every model with plain argmax
 decisions, which is the fair comparison with the baselines (they predict by argmax too), and
 the false-accept rate against correct-patch recall as a curve rather than a single point,
-because the safe operating point (no overfitting patch accepted) costs about 40% of correct
-patches on the ambiguous-variant set.
+because the safe operating point accepts only 2.7% of overfitting patches but keeps just
+9.2% of correct patches on the full benchmark.
 
 ## 7. Results
 
@@ -405,15 +408,75 @@ problem-level splits, mean +/- standard deviation on the test split). The full m
 is reported both with the calibrated decision rule and with plain argmax, because the
 baselines predict by argmax.
 
-**Main comparison.** [[MAIN TABLE]]
+**Main comparison.**
 
-**Per-subset and RQ2.** [[PER SUBSET TABLE]]
+| Method | macro-F1 | false-accept | correct recall | abstain precision | abstain recall | accuracy |
+|---|---:|---:|---:|---:|---:|---:|
+| Tests only | 0.317 ± 0.003 | 1.000 | 1.000 | 0.000 | 0.000 | 0.907 |
+| Disagreement rule | **0.533 ± 0.065** | 0.501 | 0.861 | 0.226 | 0.675 | 0.832 |
+| Semantic entropy | 0.432 ± 0.014 | 0.501 | 0.932 | 0.000 | 0.000 | 0.874 |
+| PATCH-SIM style | 0.380 ± 0.017 | 0.857 | 0.979 | 0.000 | 0.000 | 0.897 |
+| Static GBDT | 0.337 ± 0.014 | 0.966 | 0.994 | 0.000 | 0.000 | 0.904 |
+| Full model | 0.113 ± 0.053 | **0.027** | 0.092 | 0.038 | 0.324 | 0.139 |
+| Full model @argmax | 0.419 ± 0.030 | 0.605 | 0.937 | 0.000 | 0.000 | 0.872 |
+| Code only | 0.067 ± 0.032 | 0.019 | 0.049 | 0.000 | 0.000 | 0.101 |
+| No code | 0.221 ± 0.099 | 0.022 | 0.313 | 0.080 | 0.609 | 0.330 |
+| No evidence | 0.063 ± 0.037 | 0.019 | 0.042 | 0.000 | 0.000 | 0.095 |
+| No clusters | 0.068 ± 0.023 | 0.000 | 0.001 | 0.058 | 0.708 | 0.058 |
+| No contrastive | 0.069 ± 0.024 | 0.008 | 0.023 | 0.031 | 0.124 | 0.077 |
 
-**Ablations (RQ3).** [[ABLATIONS]]
+The disagreement rule wins on macro-F1 by a wide margin. The reviewer's calibrated
+operating point is much safer (2.7% false accepts) but keeps only 9.2% of correct
+patches, so it is not a viable acceptance policy on this data. At argmax the reviewer
+is competitive with the learned baselines (0.419) but still below the disagreement
+rule.
 
-**Transfer (RQ4).** [[TRANSFER]]
+**Per-subset and RQ2.** Macro-F1 on each subset; "candidates disagree" holds only
+bugs whose sampled patches split into at least two behaviour clusters.
 
-**Significance and calibration.** [[BOOTSTRAP AND CALIBRATION]]
+| Method | HumanEvalFix | MBPP+ mutants | guard removal | silent edge | candidates disagree |
+|---|---:|---:|---:|---:|---:|
+| Tests only | 0.492 | 0.471 | 1.000 | 0.311 | 0.285 |
+| Disagreement | 0.408 | 0.422 | 1.000 | **0.554** | **0.441** |
+| Semantic entropy | **0.665** | **0.646** | 1.000 | 0.385 | 0.390 |
+| PATCH-SIM style | 0.606 | 0.564 | 1.000 | 0.310 | 0.363 |
+| Static GBDT | 0.599 | 0.435 | 1.000 | 0.310 | 0.314 |
+| Full model @argmax | 0.569 | 0.634 | 1.000 | 0.388 | 0.346 |
+
+The disagreement rule is strongest where candidates disagree (RQ2), which is exactly
+the situation it was designed for. Semantic entropy is strongest on the clean
+benchmarks, where most candidates agree. Every method scores 1.000 on guard-removal
+ambiguities because those labels are defined by disagreement; only the silent-edge
+subset distinguishes the methods.
+
+**Ablations (RQ3).** Removing the evidence branch drops calibrated macro-F1 from
+0.113 to 0.063 and code-only reaches 0.067, so the execution features carry most of
+the signal. Removing clusters (0.068) or contrastive training (0.069) also hurts.
+With argmax decisions the ordering is similar: full 0.419, no code 0.417, no
+contrastive 0.403, no clusters 0.404, no evidence 0.360, code only 0.352. The code
+branch alone is never enough.
+
+**Transfer (RQ4).** On mutated MBPP+ bugs the generator cannot have memorised, the
+reviewer at argmax reaches 0.634 ± 0.031 macro-F1, close to semantic entropy (0.646)
+and ahead of the disagreement rule (0.422). On HumanEvalFix it reaches 0.569 versus
+0.665 for semantic entropy. On QuixBugs the overfitting class has only 9 patches, so
+estimates are reported but are too noisy for a claim. The reviewer therefore transfers
+to unseen problems about as well as the learned baselines, but does not beat them.
+
+**Significance and calibration.** Paired bootstrap of the calibrated full model minus
+each baseline on the first seed:
+
+| Baseline | Δ macro-F1 | 95% CI | p |
+|---|---:|---:|---:|
+| Tests only | -0.142 | [-0.384, -0.047] | 0.001 |
+| Disagreement | -0.416 | [-0.530, -0.215] | < 0.001 |
+| Semantic entropy | -0.252 | [-0.571, -0.149] | < 0.001 |
+| PATCH-SIM style | -0.181 | [-0.450, -0.074] | < 0.001 |
+| Static GBDT | -0.141 | [-0.351, -0.046] | 0.001 |
+
+All differences are significant and negative. Cross-fitting reduced the seed-to-seed
+spread of the calibrated thresholds from about ±0.20 to about ±0.05; the mechanism is
+described in Section 6b.
 
 ### 7.1 A real ambiguous case
 
@@ -467,18 +530,25 @@ returns one of three verdicts — correct, overfitting or spec-ambiguous — wit
 reference fix. Labels come from hidden tests and from controlled underspecification,
 so no manual labelling was needed.
 
-On the full benchmark (**[FINAL NUMBERS PENDING]**: bugs, patches, per-class counts),
-the empirical picture is mixed. **[FINAL NUMBERS PENDING: main comparison]** The
-simple disagreement rule is a strong baseline, and the learned reviewer's distinct
-advantage is safety: at the conservative operating point it accepts no overfitting
-patches, but it also rejects a substantial share of correct ones. The ablations show
-that the execution evidence, not the code encoder alone, carries most of the signal.
+On 6,060 labelled plausible patches (5,433 correct, 477 overfitting, 150 ambiguous
+after exclusions), the empirical picture is clearly negative for the learned model:
+the simple disagreement rule reaches macro-F1 0.533 +/- 0.065, while the calibrated
+reviewer reaches 0.113 +/- 0.053 and even its argmax variant only 0.419 +/- 0.030.
+The paired bootstrap against disagreement gives delta -0.416 with p < 0.001 on the
+first seed. The reviewer's distinct advantage is safety: it accepts 2.7% of
+overfitting patches versus 50% for the disagreement rule. That safety costs almost
+all correct-patch recall (9.2% versus 86.1%), so the conservative operating point is
+not competitive as an acceptance policy. The ablations show that the execution
+evidence, not the code encoder alone, carries most of the signal: without it macro-F1
+falls from 0.113 to 0.063, and code-only reaches 0.067.
 On the wording intervention, candidates almost never disagreed on inputs where the
 docstring was silent; type annotations and natural conventions appear to act as a
 hidden specification that rewording does not remove. We report this negative result
-alongside the positive ones: a three-way reviewer is feasible and safe, but on small
-models a cheap rule may be just as effective, and the discovery that a spec is silent
-may need something stronger than paraphrase.
+alongside the positive ones: the three-way formulation and its automatic labels are
+feasible, but on this data the cheap rule is *more* effective than the learned
+reviewer, and locating a silent specification may need something stronger than
+paraphrase. Future work should test a larger generator, more visible-test-poor bugs
+and a wording intervention that changes the type signature as well as the prose.
 
 ## Reproducibility
 
@@ -488,9 +558,8 @@ Everything runs from the repository on an Apple Silicon laptop:
 .venv/bin/pip install -e ".[data,ml,dev]"
 .venv/bin/acrdl prepare-data --out data/processed
 .venv/bin/acrdl prepare-data --out data/processed --quixbugs data/raw/QuixBugs
-scripts/run_generation.sh            # about 10 hours, resumable
-scripts/run_diverse_pass.sh          # second pass on ambiguous variants
-scripts/run_quixbugs.sh
+scripts/run_all_generation.sh        # full queue, resumable, restarts every 15 bugs
+scripts/wording_analysis.py --out results/wording_full --perm 1000
 .venv/bin/python scripts/run_llm_judge.py --data ... --bugs ... --out results/llm_judge.json
 .venv/bin/python scripts/run_experiments.py --data ... --llm-judge results/llm_judge.json
 ```
