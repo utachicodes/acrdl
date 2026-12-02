@@ -21,8 +21,9 @@ candidates on generated inputs, and it attends over groups of candidates that be
 identically. We obtain labels automatically: hidden EvalPlus tests separate correct
 from overfitting patches, and *controlled underspecification* (deleting an edge-case
 clause and its tests from a specification) creates inputs on which the specification
-is known to be silent. On 682 bugs from HumanEvalFix, HumanEval+ and MBPP+, with
-patches generated on a laptop by Qwen2.5-Coder-1.5B, **[RESULTS PENDING]**.
+is known to be silent. On 978 bug instances from HumanEvalFix, MBPP+, QuixBugs and
+controlled ambiguous variants, with 6,083 plausible patches generated on a laptop by
+Qwen2.5-Coder-1.5B, **[RESULTS PENDING]**.
 
 ## 1. Introduction
 
@@ -208,8 +209,22 @@ leaves 150 ambiguous variants (8 guard-removal, 142 silent-edge).
 agree, so the ambiguous variants were sampled again with 20 candidates at temperature
 1.0 under separate bug ids.
 
-**Dataset statistics.** **[RESULTS PENDING: number of candidates, plausible patches and
-label counts per set.]**
+**Dataset statistics.** We sampled 10 candidates per bug at temperature 0.8: 9,780
+candidates over 978 bug instances across five sets. Of these, 6,083 were plausible
+(compiled and passed the visible tests); the rest were discarded before labelling.
+
+| Set | Bugs | Plausible | CORRECT | OVERFITTING | AMBIGUOUS |
+|---|---:|---:|---:|---:|---:|
+| HumanEvalFix | 147 | 858 | 831 | 27 | 0 |
+| MBPP+ mutants | 372 | 2,456 | 2,169 | 287 | 0 |
+| QuixBugs | 28 | 157 | 148 | 9 | 0 |
+| Controlled ambiguous variants | 162 | 938 | 790 | 92 | 56 |
+| Meaning-preserving rewordings (w1-w3) | 269 | 1,674 | 1,515 | 63 | 96 |
+| **Total** | **978** | **6,083** | **5,453** | **478** | **152** |
+
+MBPP+ has only about three visible tests per problem, which is why it supplies 287 of
+the 478 overfitting patches (60%). Without it, the overfitting class would be too small
+to train and evaluate a reviewer meaningfully.
 
 **Splits.** 70/15/15 by problem, stratified by which rare labels a problem contains,
 so that every split sees ambiguous and overfitting patches. Ambiguous variants share
@@ -277,7 +292,32 @@ exact ground truth.
 AUROC of disagreement, of I(B; W) and of 1 minus the p-value for "silent versus determined",
 the false-alarm rate and power at alpha = 0.05, and a pooled per-bug version (Fisher's method).
 
-**[RESULTS PENDING]**
+**Result: the intervention is negative.** 129 bugs had candidates from at least two
+wordings, giving 4,253 inputs, of which 389 are known-silent and 148 have candidate
+disagreement (41 of them silent). On those 148 inputs:
+
+| Signal | AUROC for "silent vs determined" |
+|---|---:|
+| Disagreement | 0.656 |
+| Semantic entropy | 0.663 |
+| Wording mutual information I(B; W) | 0.375 |
+| 1 - permutation p-value | 0.496 |
+
+The dependence signal is no better than chance, and worse than the two behaviour-only
+signals. At alpha = 0.05 the false-alarm rate on determined inputs is **0.000**, so A1 is
+not contradicted at the level of individual inputs, but the power on silent inputs is only
+**0.005** (**0.049** on silent inputs with disagreement). Each rewording separately has zero
+false alarms, so none has to be dropped, but w2 and w3 have no power at all. Pooling
+per-input p-values with Fisher's method is anti-conservative: 14.3% of 14 determined bugs
+fall below 0.05, so we do not make bug-level claims.
+
+The model almost never changes its behaviour on a silent input when the wording changes.
+A concrete reason is that the type signature survives every rewording: a docstring that
+no longer says what to do on an empty list still carries `-> Optional[str]`, and the model
+returns `None`, as it does under the original wording. The negative result is therefore
+informative: for a small code model, conventions and types behave as a hidden specification
+that rewording cannot remove. Where the model *does* disagree, semantic entropy (0.663) is
+slightly ahead of the plain disagreement rule (0.656), but both are far from perfect.
 
 ## 6. Experimental setup
 
