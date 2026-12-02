@@ -212,9 +212,11 @@ guard-removal variants are borderline (for example, whether `prime_num(-1)` shou
 return `False` or raise an error); they are kept and discussed in Section 8. This
 leaves 150 ambiguous variants (8 guard-removal, 142 silent-edge).
 
-**Second sampling pass.** A 1.5B model at temperature 0.8 often produces candidates that
-agree, so the ambiguous variants were sampled again with 20 candidates at temperature
-1.0 under separate bug ids.
+**Re-sampling for the wording test.** The same ambiguous variants are sampled again
+under meaning-preserving rewordings (Section 5b), with identical settings, so wording is
+the only change. A separate higher-temperature pass (20 candidates at temperature 1.0,
+`scripts/run_diverse_sampling.sh`) is provided in the repository but is not part of the
+final numbers below.
 
 **Dataset statistics.** We sampled 10 candidates per bug at temperature 0.8: 9,780
 candidates over 978 bug instances across five sets. Of these, 6,083 were plausible
@@ -421,6 +423,7 @@ safety/recall trade-off, the full model's confusion matrix and its reliability d
 | Semantic entropy | 0.432 ± 0.014 | 0.501 | 0.932 | 0.000 | 0.000 | 0.874 |
 | PATCH-SIM style | 0.380 ± 0.017 | 0.857 | 0.979 | 0.000 | 0.000 | 0.897 |
 | Static GBDT | 0.337 ± 0.014 | 0.966 | 0.994 | 0.000 | 0.000 | 0.904 |
+| LLM as judge (same 1.5B model) | 0.197 ± 0.023 | 0.182 | 0.314 | 0.000 | 0.000 | 0.330 |
 | Full model | 0.113 ± 0.053 | **0.027** | 0.092 | 0.038 | 0.324 | 0.139 |
 | Full model @argmax | 0.419 ± 0.030 | 0.605 | 0.937 | 0.000 | 0.000 | 0.872 |
 | Code only | 0.067 ± 0.032 | 0.019 | 0.049 | 0.000 | 0.000 | 0.101 |
@@ -477,8 +480,11 @@ each baseline on the first seed:
 | Semantic entropy | -0.252 | [-0.571, -0.149] | < 0.001 |
 | PATCH-SIM style | -0.181 | [-0.450, -0.074] | < 0.001 |
 | Static GBDT | -0.141 | [-0.351, -0.046] | 0.001 |
+| LLM as judge | +0.000 | [-0.167, +0.089] | 0.920 |
 
-All differences are significant and negative. Cross-fitting reduced the seed-to-seed
+All differences are significant and negative except LLM-as-judge, which is a coin flip
+(+0.000, p = 0.920). LLM-as-judge is itself far weaker than expected (macro-F1 0.197,
+0.182 false-accept), mostly labelling patches overfitting. Cross-fitting reduced the seed-to-seed
 spread of the calibrated thresholds from about ±0.20 to about ±0.05; the mechanism is
 described in Section 6b.
 
