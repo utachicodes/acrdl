@@ -27,8 +27,8 @@ export default function Deck() {
 
   useEffect(() => {
     const fit = () => {
-      const width = (window.innerWidth - 64) / SLIDE_W;
-      const height = (window.innerHeight - 168) / SLIDE_H;
+      const width = window.innerWidth / SLIDE_W;
+      const height = window.innerHeight / SLIDE_H;
       setScale(Math.max(0.2, Math.min(width, height)));
     };
     fit();
@@ -87,7 +87,7 @@ export default function Deck() {
 
   return (
     <main className="deck">
-      <div className="topbar">
+      <div className="topbar deck-chrome">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true" />
           <span className="brand-name">acrdl</span>
@@ -116,7 +116,7 @@ export default function Deck() {
         </div>
       </div>
 
-      <div className="controls">
+      <div className="controls deck-chrome">
         <div className="nav-buttons">
           <button type="button" onClick={() => step(-1)} disabled={index === 0} aria-label="Previous slide">
             ←
@@ -125,7 +125,7 @@ export default function Deck() {
             →
           </button>
         </div>
-        <div className="progress" role="progressbar" aria-valuenow={index + 1} aria-valuemin={1} aria-valuemax={slides.length}>
+        <div className="progress deck-chrome" role="progressbar" aria-valuenow={index + 1} aria-valuemin={1} aria-valuemax={slides.length}>
           <div className="progress-fill" style={{ width: `${progress}%` }} />
         </div>
         <button type="button" className="overview-button" onClick={() => setOverview(true)}>

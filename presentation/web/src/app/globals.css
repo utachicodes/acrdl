@@ -33,7 +33,7 @@ button { font: inherit; }
 
 .deck {
   height: 100vh; min-height: 480px; display: flex; flex-direction: column;
-  padding: 18px 28px 14px; overflow: hidden; background: var(--bg);
+  padding: 0; overflow: hidden; background: var(--paper);
   background-image:
     radial-gradient(1200px 600px at 10% -8%, rgba(44,93,111,0.05), transparent 70%),
     radial-gradient(900px 520px at 100% 108%, rgba(44,93,111,0.04), transparent 70%),
@@ -54,9 +54,16 @@ button { font: inherit; }
 .progress { margin-top: 12px; height: 4px; border-radius: 2px; background: var(--border); overflow: hidden; flex: 0 0 auto; }
 .progress-fill { height: 100%; background: var(--accent); border-radius: 2px; transition: width 0.25s ease; }
 
+/* ---------- Chrome hides on its own; the slide fills the page ---------- */
+.deck-chrome { position: absolute; opacity: 0; z-index: 40; transition: opacity 0.18s; pointer-events: none; }
+.deck:hover .deck-chrome, .deck-chrome:focus-within { opacity: 1; pointer-events: auto; }
+.topbar.deck-chrome { top: 0; left: 0; right: 0; padding: 10px 24px 22px; background: linear-gradient(180deg, rgba(255,255,255,0.97), rgba(255,255,255,0)); }
+.progress.deck-chrome { top: 0; left: 0; right: 0; margin: 0; border-radius: 0; }
+.controls.deck-chrome { bottom: 0; left: 0; right: 0; height: 64px; padding-top: 12px; background: linear-gradient(0deg, rgba(255,255,255,0.97), rgba(255,255,255,0)); }
+
 /* ---------- Stage / slide shell ---------- */
 
-.stage { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 14px 0 8px; }
+.stage { flex: 1 1 auto; display: flex; align-items: center; justify-content: center; min-height: 0; padding: 0; }
 .stage-shell { width: 1200px; height: 720px; transform-origin: center center; }
 
 .slide {
