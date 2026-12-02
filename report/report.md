@@ -359,6 +359,18 @@ bootstrap over problems (2,000 resamples). Results are also reported per subset:
 HumanEvalFix, MBPP+ mutants (contamination check), each kind of ambiguous variant, and
 QuixBugs.
 
+**Data quality checks.** Every label is derived from an executable check rather than
+from a human guess: a patch is overfitting only when it passes the visible tests and
+fails a hidden EvalPlus test, and a patch is ambiguous only when candidates disagree on
+an input whose silence was created by deleting a clause and its tests and verified by
+manual review (12 of 162 variants were removed for still being determined or for
+losing their main description). Splits are by problem, so variants of the same problem
+never appear on both sides. HumanEvalFix is likely contaminated by the generator's
+training data, so the contaminated benchmark is reported separately from mutated MBPP+,
+which the generator cannot have memorised. The class counts above are large enough for
+per-class macro-F1 and paired bootstrap tests, but the ambiguous class is the smaller of
+the two rare classes (152 patches), so its intervals are wider.
+
 **A note on the disagreement baseline.** Because the ambiguous label is defined by
 observed disagreement, the disagreement rule recovers part of it by construction. The
 learned reviewer adds value only if it separates edge-input disagreement from
