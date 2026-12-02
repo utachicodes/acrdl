@@ -119,8 +119,14 @@ def main(argv=None) -> int:
     if not rows:
         print("no bug has candidates from two wordings yet")
         return 1
+    # Rows can have different pairwise p-value keys (not every bug has all three
+    # rewordings), so take the union of keys instead of the first row's keys.
+    base_fields = ["bug", "input", "silent", "control_bug", "n_wordings",
+                   "n_candidates", "disagreement", "entropy_bits", "mi_bits", "p_value"]
+    fieldnames = base_fields + [f"p_w0_{tag}" for tag in WORDING_TAGS
+                                if any(f"p_w0_{tag}" in r for r in rows)]
     with (out / "inputs.csv").open("w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w = csv.DictWriter(f, fieldnames=fieldnames)
         w.writeheader()
         w.writerows(rows)
 
