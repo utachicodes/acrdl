@@ -398,6 +398,12 @@ show both why disagreement alone is not enough and where our labels are noisy.
 
 ## 8. Discussion and limitations
 
+- **Class support.** The final dataset has 478 overfitting and 152 ambiguous plausible
+  patches, enough to train a reviewer and to report per-class metrics with bootstrap
+  intervals. The overfitting class is dominated by MBPP+ mutants (287 of 478), because
+  those problems have only about three visible tests; on HumanEvalFix only 27 of 858
+  plausible patches overfit. Any claim about overfitting detection therefore rests
+  mainly on the weak-test regime, which is also the regime where the problem matters.
 - **Small generator.** Patches come from a 1.5B model run on a laptop. Larger models
   overfit differently and may disagree less; results may not carry over.
 - **Synthetic ambiguity.** Controlled underspecification is a stand-in for real
