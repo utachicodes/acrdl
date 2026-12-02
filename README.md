@@ -20,6 +20,16 @@ three classes: **CORRECT**, **OVERFITTING** (passes the tests but is wrong) or
 system abstains and shows the input where the spec is silent).
 
 Progress report: [report/progress/](report/progress/) (PDF and Word).
+Final report: [report/report.md](report/report.md).
+
+**Web apps** (both Next.js, TypeScript, no UI kit):
+
+- [`platform/`](platform/) — interactive testing platform: run the offline reviewer
+  on a toy bug, inspect verdicts and ambiguity witnesses, and browse the parsed
+  benchmark table. Start with `cd platform && npm install && npm run dev`.
+- [`presentation/web/`](presentation/web/) — the slide deck used for the final talk,
+  with keyboard navigation and all results in one content file. Start with
+  `cd presentation/web && npm install && npm run dev`.
 
 ## The problem
 
