@@ -86,11 +86,19 @@ export const deck = {
 };
 
 /**
- * Narrative order: IDEA → PROBLEM → RESEARCH QUESTIONS → APPROACH →
+ * Narrative order: LANDING → IDEA → PROBLEM → RESEARCH QUESTIONS → APPROACH →
  * SYSTEM → EVIDENCE & MODEL → DATA & LABELS → EXPERIMENTS → RESULTS →
  * LIMITATIONS → CONCLUSION + REPRODUCIBILITY.
  */
 export const slides: Slide[] = [
+  {
+    id: "landing",
+    eyebrow: "CS 4212 · Final project · December 2026",
+    title: "Automated Code Review and Program Repair System Using Deep Learning",
+    layout: "thesis",
+    lead: "Ambiguity-aware assessment of LLM-generated patches. A three-way reviewer that judges every patch that passes the tests as correct, overfitting, or spec-ambiguous — no developer reference fix. By Abdoullah Ndao.",
+    footer: REPO,
+  },
   {
     id: "idea",
     eyebrow: "The idea",
@@ -142,6 +150,22 @@ export const slides: Slide[] = [
   },
 
   {
+    id: "related-work",
+    eyebrow: "Related work",
+    title: "Where this sits in prior work",
+    layout: "text",
+    lead: "Most prior work predicts a binary label (correct vs overfitting). This project adds a third class for spec ambiguity and isolates it.",
+    bullets: [
+      { label: "Patch correctness", text: "PATCH-SIM (Xiong et al. 2018, execution traces), ODS (static features), APPT (fine-tuned encoder on the diff), Crex (execution-trace embeddings), Invalidator (invariants + learned classifier), Prism 2025 (differential static analysis), RePaCA (reasoning LLM). All binary." },
+      { label: "Agreement among candidates", text: "xTestCluster groups patches by outputs on generated tests; PatchFusion 2026 picks patches by candidate agreement. Neither separates a wrong patch from a silent spec." },
+      { label: "Ambiguity", text: "SpecFix (ASE 2025) and ClarifyGPT cluster sampled programs to detect ambiguous tasks for code generation and repair the description; they do not judge a patch. Abstain and Validate 2025 abstains. Code-MUE / semantic entropy measures behaviour uncertainty." },
+      { label: "Rewording", text: "ReCode (Wang et al. 2022, arXiv:2212.10264) applies meaning-preserving transforms to measure robustness. We reuse the transforms with the opposite question and add a per-input false-alarm guarantee." },
+      { label: "Why it matters", text: "Stack Overflow 2026: 83% use AI tools, only 6.6% trust AI on important decisions. Veracode 2026: ~44% of AI code tasks produced known vulnerabilities. Nov 2026: ~25% of test-passing patches are wrong." },
+    ],
+    footer: "Report §2 and §6: every baseline above is reimplemented on identical data (same train/test split); see report/references.",
+  },
+
+  {
     id: "research-questions",
     eyebrow: "02 · Research questions",
     title: "Five questions, one three-way verdict",
@@ -174,6 +198,22 @@ export const slides: Slide[] = [
         body: "Do meaning-preserving rewordings of the bug report localise the inputs on which the specification is silent, better than disagreement alone?",
       },
     ],
+  },
+
+  {
+    id: "contributions",
+    eyebrow: "My contributions",
+    title: "What this project adds",
+    layout: "text",
+    bullets: [
+      { label: "Three-way formulation", text: "CORRECT / OVERFITTING / SPEC-AMBIGUOUS for LLM-generated repairs, without a developer reference fix." },
+      { label: "Automatic labels", text: "Hidden EvalPlus tests separate correct from overfitting; controlled underspecification gives exact ground truth for where the spec is silent. No manual labelling." },
+      { label: "Controlled ambiguity", text: "Guard removal + silent-edge variants; automatic spec reduction; manual review removes 12/162 invalid variants." },
+      { label: "Wording intervention", text: "Meaning-preserving rewordings (syntax-tree reprint, parameter renaming, sentence reordering) with a per-input permutation false-alarm guarantee." },
+      { label: "Neural reviewer", text: "Frozen code encoder + execution evidence + cluster-attention, cross-fitting calibration, contrastive loss, compared to reimplemented baselines." },
+      { label: "Pipeline + package", text: "Complete laptop-scale pipeline released as the `acrdl` package; Next.js presentation and testing platform." },
+    ],
+    footer: "And an honest empirical result: on this data the cheap disagreement rule matches or beats the learned reviewer; the wording test is negative.",
   },
 
   {
@@ -328,7 +368,7 @@ export const slides: Slide[] = [
       ],
       numeric: [1, 2, 3],
     },
-    footer: "6,083 labelled plausible patches total (5,453 correct / 478 overfitting / 152 ambiguous); 6,060 after removing 23 documented exclusions. 147 rather than 148 HumanEvalFix bugs contribute patches: HumanEval/129#hef produced NaN logits on the Apple GPU in both float16 and bfloat16 and was excluded.",
+    footer: "These patches are the inputs to the execution-evidence stage that feeds the architecture above; features are listed in the Evidence slide. 6,083 labelled plausible patches total (5,453 correct / 478 overfitting / 152 ambiguous); 6,060 after removing 23 documented exclusions. 147 rather than 148 HumanEvalFix bugs contribute patches: HumanEval/129#hef produced NaN logits on the Apple GPU in both float16 and bfloat16 and was excluded.",
   },
 
   {
@@ -580,11 +620,11 @@ export const slides: Slide[] = [
         "The simple disagreement rule is a strong baseline (macro-F1 0.533 vs 0.113). The reviewer's advantage is safety: 2.7% false accepts vs 50% at the conservative threshold, at a large cost in correct-patch recall.",
         "Execution evidence, not the code encoder alone, carries most of the signal; the ablations are suggestive, not decisive.",
         "The wording intervention is a negative result: paraphrase does not localise silent inputs.",
-        "On small models the cheap rule is more effective. Reporting the negative result is part of the contribution.",
+        "On small models the cheap rule is more effective.",
       ],
       repo: REPO,
       commands: [
-        'pip install -e ".[data,ml,dev]"',
+        'pip install acrdl[all]   # PyPI package "acrdl"; or pip install -e .[all]',
         "acrdl prepare-data --out data/processed",
         "scripts/run_all_generation.sh",
         "python scripts/run_experiments.py --data ... --llm-judge results/llm_judge.json",
