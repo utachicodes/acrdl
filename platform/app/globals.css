@@ -93,10 +93,10 @@ p {
 
 .main {
   flex: 1;
-  padding-block: 44px 72px;
+  padding-block: 26px 36px;
   display: flex;
   flex-direction: column;
-  gap: 26px;
+  gap: 18px;
 }
 
 /* ---------- Header / footer ---------- */

@@ -96,19 +96,19 @@ export const slides: Slide[] = [
     eyebrow: "CS 4212 · Final project · December 2026",
     title: "Automated Code Review and Program Repair System Using Deep Learning",
     layout: "thesis",
-    lead: "Ambiguity-aware assessment of LLM-generated patches. A three-way reviewer that judges every patch that passes the tests as correct, overfitting, or spec-ambiguous — no developer reference fix. By Abdoullah Ndao.",
+    lead: "Ambiguity-aware assessment of LLM-generated patches. A three-way reviewer that judges every patch that passes the tests as correct, overfitting, or spec-ambiguous - no developer reference fix. By Abdoullah Ndao.",
     footer: REPO,
   },
   {
     id: "idea",
     eyebrow: "The idea",
-    title: "LLM patches can pass the tests yet be wrong — or expose a silent spec. We build a three-way reviewer that tells the two apart.",
+    title: "LLM patches can pass the tests yet be wrong - or expose a silent spec. We build a three-way reviewer that tells the two apart.",
     layout: "thesis",
     lead: "One verdict per plausible patch: accept it, reject it, or abstain and show the input where the specification is silent.",
     cards: [
       { tag: "ACCEPT", title: "CORRECT", body: "Matches intended behaviour" },
       { tag: "REJECT", title: "OVERFITTING", body: "Passes tests, breaks behaviour" },
-      { tag: "ABSTAIN", title: "SPEC-AMBIGUOUS", body: "Spec does not decide — witness input reported" },
+      { tag: "ABSTAIN", title: "SPEC-AMBIGUOUS", body: "Spec does not decide - witness input reported" },
     ],
     footer: `Abdoullah Ndao · CS 4212 Deep Learning & Neural Networks · Final project · December 2026 · ${REPO}`,
   },
@@ -143,7 +143,7 @@ export const slides: Slide[] = [
           { text: "average([]): return 0.0, return None, or raise ValueError?" },
           { text: "The docstring does not say. Every patch that removes the crash is consistent with the spec, so tests cannot choose." },
         ],
-        caption: "The right verdict names the silent input — it does not guess a behaviour for the developer.",
+        caption: "The right verdict names the silent input - it does not guess a behaviour for the developer.",
       },
     ],
     footer: "A November 2026 study of coding agents on SWE-Gym found that about a quarter of test-passing patches are wrong (report §2). Prior patch-correctness work addresses only the first failure mode.",
@@ -170,7 +170,7 @@ export const slides: Slide[] = [
     eyebrow: "02 · Research questions",
     title: "Five questions, one three-way verdict",
     layout: "cards",
-    lead: "The reviewer predicts CORRECT, OVERFITTING or SPEC-AMBIGUOUS for every plausible patch — without a developer reference fix.",
+    lead: "The reviewer predicts CORRECT, OVERFITTING or SPEC-AMBIGUOUS for every plausible patch - without a developer reference fix.",
     cards: [
       {
         tag: "RQ1",
@@ -185,7 +185,7 @@ export const slides: Slide[] = [
       {
         tag: "RQ3",
         title: "Which evidence matters",
-        body: "Code, execution features, cluster structure, or contrastive training — what actually carries the signal?",
+        body: "Code, execution features, cluster structure, or contrastive training - what actually carries the signal?",
       },
       {
         tag: "RQ4",
@@ -231,7 +231,7 @@ export const slides: Slide[] = [
       {
         tag: "02",
         title: "Find the clusters",
-        body: "Group candidates with identical outputs. Disagreement on edge inputs is a clue — it can mean a wrong patch or a silent spec.",
+        body: "Group candidates with identical outputs. Disagreement on edge inputs is a clue - it can mean a wrong patch or a silent spec.",
       },
       {
         tag: "03",
@@ -244,7 +244,7 @@ export const slides: Slide[] = [
         body: "Hidden EvalPlus tests identify overfitting; controlled underspecification identifies where the spec is silent.",
       },
     ],
-    footer: "The contribution is the separation of a wrong patch from a silent specification — prior work treats disagreement as one phenomenon.",
+    footer: "The contribution is the separation of a wrong patch from a silent specification - prior work treats disagreement as one phenomenon.",
   },
 
   {
@@ -263,7 +263,7 @@ export const slides: Slide[] = [
       {
         number: "2",
         title: "Plausibility filter",
-        body: "Keep only candidates that pass every visible test — the same gate a normal repair system would use.",
+        body: "Keep only candidates that pass every visible test - the same gate a normal repair system would use.",
         tags: ["visible tests"],
       },
       {
@@ -323,13 +323,13 @@ export const slides: Slide[] = [
     bullets: [
       { label: "Code", text: "UniXcoder (125M) encodes spec, buggy function and diff; mean-pooled final layer c (768-d). Frozen and cached on the laptop; top-four-layer fine-tuning supported." },
       { label: "Evidence", text: "A two-layer MLP maps the 30-dimensional evidence vector to e." },
-      { label: "Clusters", text: "Each behaviour cluster is a token (6-d row). A two-layer Transformer without positional encoding contextualises them — order is meaningless. Output at the patch's cluster is k." },
+      { label: "Clusters", text: "Each behaviour cluster is a token (6-d row). A two-layer Transformer without positional encoding contextualises them - order is meaningless. Output at the patch's cluster is k." },
       { label: "Fusion", text: "Gated fusion of c, e and k feeds a linear layer with a three-way softmax." },
       { label: "Training", text: "Class-weighted cross-entropy plus supervised contrastive loss over candidates of the same bug; batches keep a bug's candidates together." },
     ],
     callout: {
       label: "Objective",
-      text: "L = L_CE + 0.1 × L_SupCon  —  same-label patches of a bug are pulled together, different-label ones pushed apart.",
+      text: "L = L_CE + 0.1 × L_SupCon  -  same-label patches of a bug are pulled together, different-label ones pushed apart.",
       tone: "accent",
     },
   },
@@ -346,7 +346,7 @@ export const slides: Slide[] = [
       { label: "Rule 3", text: "On inputs where the spec is known to be silent, hidden-test-passing candidates split into two or more behaviours → AMBIGUOUS." },
       { label: "Guard removal", text: "Delete one edge-case guard from a correct solution with the docstring sentences, examples and tests it governed. A crash becomes “must return normally”, with no value required." },
       { label: "Silent edges", text: "For bugs without a suitable guard, make the spec silent on one input class and keep the original bug; disagreement is observed, not guaranteed." },
-      { label: "Manual review", text: "12 of 162 variants excluded with recorded reasons; 150 kept — 8 guard-removal and 142 silent-edge." },
+      { label: "Manual review", text: "12 of 162 variants excluded with recorded reasons; 150 kept - 8 guard-removal and 142 silent-edge." },
     ],
     footer: "Hidden expected values are kept only if the reference solution reproduces them in our sandbox. Splits: 70/15/15 by problem, stratified by rare labels.",
   },
@@ -418,7 +418,7 @@ export const slides: Slide[] = [
       { text: "Consequence: a seed-to-seed macro-F1 spread of ±0.20, driven by thresholds rather than learning." },
       { text: "Fix: five models on problem-level folds of train + validation; temperature and both thresholds fitted on their out-of-fold predictions. A threshold is fitted only when its class has at least 10 out-of-fold examples." },
       { text: "The final model trains on all of train + validation. Seed spread falls to ±0.06." },
-      { text: "Every variant is also reported with plain argmax decisions — the fair comparison, because the baselines also decide by argmax." },
+      { text: "Every variant is also reported with plain argmax decisions - the fair comparison, because the baselines also decide by argmax." },
     ],
     callout: {
       label: "Two operating views",
@@ -549,7 +549,7 @@ export const slides: Slide[] = [
     lead: "Meaning-preserving rewordings cannot change what is correct on a determined input. We tested whether dependence between behaviour and wording localises inputs where the spec is silent.",
     bullets: [
       { text: "129 bugs · 4,253 inputs · 389 silent · 3,864 determined. Only 148 inputs had any candidate disagreement; 41 of those were silent." },
-      { text: "Three rewordings — syntax-tree reprint (144 bugs), parameter renaming (88), sentence reordering (37) — applied to the 150 reviewed ambiguous variants and 50 HumanEvalFix controls with identical generator settings." },
+      { text: "Three rewordings - syntax-tree reprint (144 bugs), parameter renaming (88), sentence reordering (37) - applied to the 150 reviewed ambiguous variants and 50 HumanEvalFix controls with identical generator settings." },
     ],
     table: {
       columns: ["Signal (AUROC on disagreeing inputs)", "Value"],
@@ -581,7 +581,7 @@ export const slides: Slide[] = [
       { label: "Synthetic ambiguity", text: "Controlled underspecification is a stand-in. Silent-edge labels are noisier than guard-removal labels." },
       { label: "Spec reduction", text: "12 variants were excluded after manual review; borderline negative-input cases remain (prime_num, is_perfect_square)." },
       { label: "Observed ambiguity", text: "A bug counts as ambiguous only if sampled candidates happen to disagree; some ambiguous bugs are labelled correct." },
-      { label: "Scope", text: "HumanEval is likely in the generator's training data — mutated MBPP+ is reported separately. Repository-level repair is out of scope." },
+      { label: "Scope", text: "HumanEval is likely in the generator's training data - mutated MBPP+ is reported separately. Repository-level repair is out of scope." },
       { label: "Results", text: "Sandbox isolation covers time and memory, not file system or network. Ambiguity is only what sampled candidates happen to disagree on; the wording result is negative." },
     ],
   },
@@ -611,7 +611,7 @@ export const slides: Slide[] = [
   {
     id: "conclusion",
     eyebrow: "18 · Conclusion",
-    title: "A feasible, safe reviewer — and an honest mixed result",
+    title: "A feasible, safe reviewer - and an honest mixed result",
     layout: "closing",
     lead: "Three verdicts for a plausible patch, with no developer fix required.",
     closing: {
