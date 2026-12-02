@@ -21,7 +21,8 @@ analysis = ["hypothesis>=6.0", "crosshair-tool>=0.0.60", "mypy>=1.5"]
 data = ["datasets>=2.18"]
 dev = ["pytest>=7.4", "ruff>=0.4"]
 report = ["matplotlib>=3.7"]
-all = ["acrdl[ml,analysis,data,dev,report]"]
+all = ["ml","analysis","data","dev","report"]
+# (alias for the full feature set; evaluated as acrdl[all])
 
 [project.scripts]
 acrdl = "acrdl.cli:main"
