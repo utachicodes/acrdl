@@ -231,7 +231,9 @@ candidates over 978 bug instances across five sets. Of these, 6,083 were plausib
 
 MBPP+ has only about three visible tests per problem, which is why it supplies 287 of
 the 478 overfitting patches (60%). Without it, the overfitting class would be too small
-to train and evaluate a reviewer meaningfully.
+to train and evaluate a reviewer meaningfully. A further 23 records are removed by
+`data/excluded_variants.tsv` (variants whose reduced docstring still decided the
+behaviour), leaving 6,060 labelled patches for the experiments reported below.
 
 **Splits.** 70/15/15 by problem, stratified by which rare labels a problem contains,
 so that every split sees ambiguous and overfitting patches. Ambiguous variants share
