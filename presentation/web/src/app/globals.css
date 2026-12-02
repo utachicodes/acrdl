@@ -73,11 +73,11 @@ button { font: inherit; }
 .eyebrow { font-size: 12.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); }
 .badge { font-size: 11px; font-weight: 650; letter-spacing: 0.04em; color: var(--muted); background: var(--accent-soft); border: 1px solid var(--border); border-radius: 999px; padding: 3px 11px; white-space: nowrap; }
 
-.slide-title { font-family: var(--serif); font-weight: 600; color: var(--ink); margin: 0; line-height: 1.15; letter-spacing: -0.01em; font-size: 38px; max-width: 1000px; }
-.slide--thesis .slide-title { font-size: 46px; }
+.slide-title { font-family: var(--serif); font-weight: 600; color: var(--ink); margin: 0; line-height: 1.15; letter-spacing: -0.01em; font-size: 34px; max-width: 1040px; }
+.slide--thesis .slide-title { font-size: 40px; }
 .slide-number { display: none; }
 
-.slide-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 20px; padding-top: 24px; overflow: hidden; }
+.slide-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: flex-start; gap: 18px; padding-top: 26px; overflow: hidden; }
 .slide-foot { flex: 0 0 auto; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); color: var(--faint); font-size: 12.5px; line-height: 1.5; }
 
 .lead { color: var(--ink-soft); font-size: 20px; line-height: 1.5; max-width: 980px; margin: 0; }
@@ -89,6 +89,7 @@ button { font: inherit; }
 .point-mark { color: var(--accent); flex: 0 0 auto; margin-top: 2px; font-size: 13px; }
 .bullet-label { color: var(--ink); font-weight: 650; }
 .bullet-label::after { content: ":"; color: var(--faint); font-weight: 400; }
+.inline-code { font-family: var(--mono); font-size: 0.88em; color: var(--accent); background: var(--accent-soft); border-radius: 4px; padding: 1px 5px; }
 
 /* ---------- Tables ---------- */
 
@@ -97,8 +98,8 @@ table { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-nu
 thead th { text-align: left; color: var(--muted); font-weight: 650; font-size: 12.5px; letter-spacing: 0.03em; text-transform: uppercase; background: #faf9f6; border-bottom: 1.5px solid var(--border-strong); padding: 11px 14px; }
 tbody td { padding: 10px 14px; border-bottom: 1px solid var(--border); color: var(--ink-soft); }
 tbody tr:last-child td { border-bottom: none; }
-tbody tr.highlight td { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
-td.numeric, th.numeric { text-align: right; font-variant-numeric: tabular-nums; }
+tbody tr[data-highlight] td { background: var(--accent-soft); color: var(--ink); font-weight: 600; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .panel-caption { color: var(--faint); font-size: 12.5px; padding: 9px 14px; border-top: 1px solid var(--border); }
 
 /* ---------- Cards ---------- */
@@ -146,15 +147,19 @@ td.numeric, th.numeric { text-align: right; font-variant-numeric: tabular-nums; 
 .callout { border-radius: 11px; padding: 14px 18px; background: var(--accent-soft); border-left: 4px solid var(--accent); }
 .callout-label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px; }
 .callout p { margin: 0; color: var(--ink-soft); font-size: 16px; line-height: 1.45; }
-.callout.warn { background: var(--warn-soft); border-color: var(--warn); }
-.callout.warn .callout-label { color: var(--warn); }
-.callout.danger { background: var(--danger-soft); border-color: var(--danger); }
-.callout.danger .callout-label { color: var(--danger); }
-.callout.accent { background: var(--accent-soft); }
+.callout[data-tone="warn"] { background: var(--warn-soft); border-color: var(--warn); }
+.callout[data-tone="warn"] .callout-label { color: var(--warn); }
+.callout[data-tone="danger"] { background: var(--danger-soft); border-color: var(--danger); }
+.callout[data-tone="danger"] .callout-label { color: var(--danger); }
+.callout[data-tone="accent"] { background: var(--accent-soft); }
 
 /* ---------- Closing ---------- */
 
-.closing-body { display: grid; grid-template-columns: 1.3fr 1fr; gap: 30px; }
+.closing-body { display: grid; grid-template-columns: 1.25fr 0.85fr; gap: 34px; align-items: start; }
+.closing-left { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.closing-right { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.closing-points li { font-size: 16px; }
+.closing-right .command-block { white-space: pre-wrap; overflow: hidden; font-size: 12.5px; }
 .closing-points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 11px; }
 .closing-points li { display: flex; gap: 11px; color: var(--ink-soft); font-size: 16.5px; line-height: 1.4; }
 .closing-bottom { margin-top: 22px; }
@@ -185,6 +190,17 @@ td.numeric, th.numeric { text-align: right; font-variant-numeric: tabular-nums; 
 .overview-badge { position: absolute; top: 12px; right: 12px; font-size: 10px; color: var(--muted); background: var(--accent-soft); border-radius: 999px; padding: 2px 8px; }
 
 /* ---------- Landing slide ---------- */
+
+.landing-body { display: flex; flex-direction: column; gap: 34px; flex: 1; }
+.landing-subtitle { font-size: 24px; line-height: 1.45; color: var(--ink-soft); max-width: 900px; margin: 0; }
+.landing-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 6px; }
+.landing-facts > div { border-top: 3px solid var(--accent); padding-top: 14px; display: flex; flex-direction: column; gap: 5px; }
+.landing-facts strong { font-family: var(--serif); font-size: 44px; line-height: 1; color: var(--ink); }
+.landing-facts span { color: var(--muted); font-size: 15px; }
+.landing-author { margin-top: 46px; padding-top: 18px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
+.landing-name { font-family: var(--serif); font-size: 22px; color: var(--ink); }
+.landing-course { color: var(--muted); font-size: 14px; }
+.landing-author .repo-url { font-size: 12.5px; }
 
 
 .landing-meta { color: var(--muted); font-size: 17px; line-height: 1.5; max-width: 900px; }

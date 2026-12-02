@@ -1,5 +1,14 @@
 import type { ReactNode } from "react";
-import type { Bullet, Callout, Column, Slide, TableData } from "@/content";
+import { deck, type Bullet, type Callout, type Column, type Slide, type TableData } from "@/content";
+
+/** Render `backticked` text as inline code; ordinary text stays plain. */
+function Rich({ text }: { text: string }): ReactNode {
+  return text.split(/(`[^`]+`)/g).map((part, i) =>
+    part.startsWith("`") && part.endsWith("`")
+      ? <code className="inline-code" key={i}>{part.slice(1, -1)}</code>
+      : <span key={i}>{part}</span>,
+  );
+}
 
 function badgeTone(badge: string): string {
   if (badge.includes("NEGATIVE")) return "danger";
@@ -13,7 +22,7 @@ function Bullets({ items }: { items: Bullet[] }) {
       {items.map((item, i) => (
         <li key={i}>
           {item.label ? <span className="bullet-label">{item.label}</span> : null}
-          <span>{item.text}</span>
+          <span><Rich text={item.text} /></span>
         </li>
       ))}
     </ul>
@@ -24,7 +33,7 @@ function CalloutBox({ callout }: { callout: Callout }) {
   return (
     <div className="callout" data-tone={callout.tone ?? "accent"}>
       <span className="callout-label">{callout.label}</span>
-      <p>{callout.text}</p>
+      <p><Rich text={callout.text} /></p>
     </div>
   );
 }
@@ -39,7 +48,7 @@ function Table({ data }: { data: TableData }) {
           <tr>
             {data.columns.map((c, i) => (
               <th key={i} className={numeric.has(i) ? "num" : undefined}>
-                {c}
+                <Rich text={c} />
               </th>
             ))}
           </tr>
@@ -49,7 +58,7 @@ function Table({ data }: { data: TableData }) {
             <tr key={r} data-highlight={highlight.has(r) || undefined}>
               {row.map((cell, c) => (
                 <td key={c} className={numeric.has(c) ? "num" : undefined}>
-                  {cell}
+                  <Rich text={cell} />
                 </td>
               ))}
             </tr>
@@ -69,7 +78,7 @@ function Panel({ column }: { column: Column }) {
       </div>
       {column.code ? <pre className="code-block">{column.code}</pre> : null}
       {column.bullets ? <Bullets items={column.bullets} /> : null}
-      {column.caption ? <p className="panel-caption">{column.caption}</p> : null}
+      {column.caption ? <p className="panel-caption"><Rich text={column.caption} /></p> : null}
     </div>
   );
 }
@@ -77,7 +86,7 @@ function Panel({ column }: { column: Column }) {
 function ThesisBody({ slide }: { slide: Slide }) {
   return (
     <div className="thesis-body">
-      {slide.lead ? <p className="lead">{slide.lead}</p> : null}
+      {slide.lead ? <p className="lead"><Rich text={slide.lead} /></p> : null}
       <div className="verdicts">
         {slide.cards?.map((card) => {
           const tone = card.tag === "ACCEPT" ? "accent" : card.tag === "REJECT" ? "danger" : "warn";
@@ -85,7 +94,7 @@ function ThesisBody({ slide }: { slide: Slide }) {
             <div className="verdict" key={card.tag} data-tone={tone}>
               <span className="verdict-tag">{card.tag}</span>
               <h3>{card.title}</h3>
-              <p>{card.body}</p>
+              <p><Rich text={card.body} /></p>
             </div>
           );
         })}
@@ -97,7 +106,7 @@ function ThesisBody({ slide }: { slide: Slide }) {
 function TextBody({ slide }: { slide: Slide }) {
   return (
     <>
-      {slide.lead ? <p className="lead">{slide.lead}</p> : null}
+      {slide.lead ? <p className="lead"><Rich text={slide.lead} /></p> : null}
       {slide.bullets ? <Bullets items={slide.bullets} /> : null}
       {slide.table ? <Table data={slide.table} /> : null}
       {slide.callout ? <CalloutBox callout={slide.callout} /> : null}
@@ -108,7 +117,7 @@ function TextBody({ slide }: { slide: Slide }) {
 function SplitBody({ slide }: { slide: Slide }) {
   return (
     <>
-      {slide.lead ? <p className="lead">{slide.lead}</p> : null}
+      {slide.lead ? <p className="lead"><Rich text={slide.lead} /></p> : null}
       <div className="split">
         {slide.columns?.map((column, i) => <Panel key={i} column={column} />)}
       </div>
@@ -120,7 +129,7 @@ function SplitBody({ slide }: { slide: Slide }) {
 function TableBody({ slide }: { slide: Slide }) {
   return (
     <>
-      {slide.lead ? <p className="lead">{slide.lead}</p> : null}
+      {slide.lead ? <p className="lead"><Rich text={slide.lead} /></p> : null}
       {slide.table ? <Table data={slide.table} /> : null}
       {slide.callout ? <CalloutBox callout={slide.callout} /> : null}
     </>
@@ -130,7 +139,7 @@ function TableBody({ slide }: { slide: Slide }) {
 function FlowBody({ slide }: { slide: Slide }) {
   return (
     <>
-      {slide.lead ? <p className="lead">{slide.lead}</p> : null}
+      {slide.lead ? <p className="lead"><Rich text={slide.lead} /></p> : null}
       <div className="flow">
         {slide.stages?.map((stage) => (
           <div className="stage-card" key={stage.number}>
@@ -150,7 +159,7 @@ function FlowBody({ slide }: { slide: Slide }) {
 function CardsBody({ slide }: { slide: Slide }) {
   return (
     <>
-      {slide.lead ? <p className="lead">{slide.lead}</p> : null}
+      {slide.lead ? <p className="lead"><Rich text={slide.lead} /></p> : null}
       <div className="cards">
         {slide.cards?.map((card, i) => (
           <div className="rq-card" key={card.tag} data-wide={i === (slide.cards?.length ?? 0) - 1 || undefined}>
@@ -166,21 +175,41 @@ function CardsBody({ slide }: { slide: Slide }) {
   );
 }
 
+function LandingBody() {
+  return (
+    <div className="landing-body">
+      <p className="landing-subtitle"><Rich text={deck.subtitle} /></p>
+      <div className="landing-facts">
+        <div><strong>6,060</strong><span>labelled plausible patches</span></div>
+        <div><strong>3</strong><span>verdicts per patch</span></div>
+        <div><strong>0</strong><span>developer fixes needed</span></div>
+      </div>
+      <div className="landing-author">
+        <span className="landing-name">{deck.author}</span>
+        <span className="landing-course"><Rich text={deck.course} /></span>
+        <span className="repo-url mono">{deck.repo}</span>
+      </div>
+    </div>
+  );
+}
+
 function ClosingBody({ slide }: { slide: Slide }) {
   const closing = slide.closing;
   if (!closing) return null;
   return (
     <div className="closing-body">
-      {slide.lead ? <p className="lead">{slide.lead}</p> : null}
-      <ul className="closing-points">
-        {closing.points.map((point, i) => (
-          <li key={i}>
-            <span className="point-mark" aria-hidden="true" />
-            <span>{point}</span>
-          </li>
-        ))}
-      </ul>
-      <div className="closing-bottom">
+      <div className="closing-left">
+        {slide.lead ? <p className="lead"><Rich text={slide.lead} /></p> : null}
+        <ul className="closing-points">
+          {closing.points.map((point, i) => (
+            <li key={i}>
+              <span className="point-mark" aria-hidden="true" />
+              <span><Rich text={point} /></span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <div className="closing-right">
         <div className="repo-block">
           <span className="meta-key">Repository</span>
           <span className="repo-url mono">{closing.repo}</span>
@@ -205,6 +234,9 @@ export default function SlideRenderer({
 }) {
   let body: ReactNode;
   switch (slide.layout) {
+    case "landing":
+      body = <LandingBody />;
+      break;
     case "thesis":
       body = <ThesisBody slide={slide} />;
       break;
@@ -239,7 +271,7 @@ export default function SlideRenderer({
         <h2 className="slide-title">{slide.title}</h2>
       </header>
       <div className="slide-body">{body}</div>
-      {slide.footer ? <footer className="slide-foot">{slide.footer}</footer> : null}
+      {slide.footer ? <footer className="slide-foot"><Rich text={slide.footer ?? ""} /></footer> : null}
       <span className="slide-number" aria-hidden="true">
         {String(index + 1).padStart(2, "0")} / {String(total).padStart(2, "0")}
       </span>

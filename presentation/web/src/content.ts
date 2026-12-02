@@ -9,7 +9,7 @@
  *  - wording numbers are FINAL, from `results/wording_full/summary.json`.
  */
 
-export type Layout = "thesis" | "text" | "split" | "table" | "flow" | "cards" | "closing";
+export type Layout = "landing" | "thesis" | "text" | "split" | "table" | "flow" | "cards" | "closing";
 
 export interface Bullet {
   label?: string;
@@ -95,9 +95,8 @@ export const slides: Slide[] = [
     id: "landing",
     eyebrow: "CS 4212 · Final project · December 2026",
     title: "Automated Code Review and Program Repair System Using Deep Learning",
-    layout: "thesis",
-    lead: "Ambiguity-aware assessment of LLM-generated patches. A three-way reviewer that judges every patch that passes the tests as correct, overfitting, or spec-ambiguous - no developer reference fix. By Abdoullah Ndao.",
-    footer: REPO,
+    layout: "landing",
+    lead: "",
   },
   {
     id: "idea",
@@ -611,7 +610,7 @@ export const slides: Slide[] = [
   {
     id: "conclusion",
     eyebrow: "18 · Conclusion",
-    title: "A feasible, safe reviewer - and an honest mixed result",
+    title: "A safe reviewer, and an honest mixed result",
     layout: "closing",
     lead: "Three verdicts for a plausible patch, with no developer fix required.",
     closing: {
@@ -624,10 +623,8 @@ export const slides: Slide[] = [
       ],
       repo: REPO,
       commands: [
-        'pip install acrdl[all]   # PyPI package "acrdl"; or pip install -e .[all]',
-        "acrdl prepare-data --out data/processed",
-        "scripts/run_all_generation.sh",
-        "python scripts/run_experiments.py --data ... --llm-judge results/llm_judge.json",
+        "pip install -r requirements.txt",
+        "python code.py",
       ],
     },
     footer: `Abdoullah Ndao · CS 4212 Deep Learning & Neural Networks · December 2026 · ${REPO}`,

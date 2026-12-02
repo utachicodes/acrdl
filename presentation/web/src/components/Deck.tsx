@@ -17,6 +17,15 @@ export default function Deck() {
   }, []);
 
   useEffect(() => {
+    const fromHash = Number(window.location.hash.replace("#", ""));
+    if (Number.isFinite(fromHash) && fromHash >= 1 && fromHash <= slides.length) setIndex(fromHash - 1);
+  }, []);
+
+  useEffect(() => {
+    window.history.replaceState(null, "", `#${index + 1}`);
+  }, [index]);
+
+  useEffect(() => {
     const fit = () => {
       const width = (window.innerWidth - 64) / SLIDE_W;
       const height = (window.innerHeight - 168) / SLIDE_H;
