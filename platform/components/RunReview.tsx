@@ -128,17 +128,20 @@ export default function RunReview() {
   return (
     <>
       <section className="hero">
-        <div className="eyebrow">Interactive demo · runs locally, offline</div>
+        <div className="eyebrow">Interactive demo · acrdl offline reviewer</div>
         <h1>Run a review</h1>
         <p className="hero-lead">
-          Pick a toy bug and watch <code>acrdl</code>&apos;s reviewer judge each scripted repair
-          candidate. The page executes the real <code>acrdl demo</code> command in a
-          time-limited subprocess and displays its output — nothing is simulated.
+          Pick a toy bug and see <code>acrdl</code>&apos;s reviewer judge each scripted repair
+          candidate: correct, overfitting or spec-ambiguous. This is the project&apos;s own
+          reviewer output on a fixed allowlisted set of toy tasks — nothing is invented.
+          It runs the real <code>acrdl demo</code> in a time-limited subprocess where a backend
+          is available; on this hosted copy it shows real output captured on a machine where
+          acrdl runs (labelled below).
         </p>
         <div className="hero-tags">
           <span>Offline toy benchmark</span>
           <span>Scripted candidates</span>
-          <span>60-second process limit</span>
+          <span>Disagreement-rule predictor</span>
         </div>
       </section>
 
@@ -178,9 +181,9 @@ export default function RunReview() {
           </button>
         </div>
         <p className="fine-print">
-          Runs <code>acrdl --config configs/mac.yaml demo --task {task} --fuzz 120</code> against the project&apos;s
-          virtual environment. The task id is checked against a fixed allowlist before it
-          reaches the subprocess.
+          The task id is checked against a fixed allowlist before anything runs. When a backend
+          is present it runs <code>acrdl --config configs/mac.yaml demo --task {task} --fuzz 120</code>;
+          no user text is passed to a shell.
         </p>
       </section>
 
@@ -200,6 +203,12 @@ export default function RunReview() {
 
       {status === "success" && data && (
         <div className="results-stack">
+          {(data as { source?: string }).source === "captured-reference" && (
+            <div className="notice notice-info" role="note">
+              <strong>Real output, not live execution.</strong>
+              <span>acrdl can&apos;t run in this hosted sandbox, so this is real output captured on a machine where acrdl runs. Run <code>python code.py</code> or the local app for live testing.</span>
+            </div>
+          )}
           <section className="card" aria-labelledby="verdict-summary-heading">
             <div className="card-head">
               <div>

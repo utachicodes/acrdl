@@ -16,7 +16,6 @@ export default function SiteNav() {
     <header className="site-header">
       <div className="container header-inner">
         <Link href="/" className="brand" aria-label="acrdl home">
-          <span className="brand-mark" aria-hidden="true">a</span>
           <span className="brand-text">
             <strong>acrdl</strong>
             <small>review platform</small>
