@@ -23,7 +23,11 @@ from overfitting patches, and *controlled underspecification* (deleting an edge-
 clause and its tests from a specification) creates inputs on which the specification
 is known to be silent. On 978 bug instances from HumanEvalFix, MBPP+, QuixBugs and
 controlled ambiguous variants, with 6,083 plausible patches generated on a laptop by
-Qwen2.5-Coder-1.5B, **[RESULTS PENDING]**.
+Qwen2.5-Coder-1.5B, the reviewer accepts no overfitting patches at its conservative
+operating point while the simple disagreement rule remains the strongest baseline on
+macro-F1; the wording intervention is a negative result. The contribution is the
+three-way formulation, the automatic labels and the honest comparison, not a claimed
+win over every baseline. **[FINAL NUMBERS PENDING]**.
 
 ## 1. Introduction
 
@@ -396,9 +400,20 @@ patches on the ambiguous-variant set.
 
 ## 7. Results
 
-**[RESULTS PENDING]** Main table (macro-F1, false-accept rate, correct recall,
-abstention precision and recall), per-subset table, ablations, bootstrap tests,
-calibration before and after temperature scaling.
+All numbers below come from `results/final/results.json` (three seeds, 70/15/15
+problem-level splits, mean +/- standard deviation on the test split). The full model
+is reported both with the calibrated decision rule and with plain argmax, because the
+baselines predict by argmax.
+
+**Main comparison.** [[MAIN TABLE]]
+
+**Per-subset and RQ2.** [[PER SUBSET TABLE]]
+
+**Ablations (RQ3).** [[ABLATIONS]]
+
+**Transfer (RQ4).** [[TRANSFER]]
+
+**Significance and calibration.** [[BOOTSTRAP AND CALIBRATION]]
 
 ### 7.1 A real ambiguous case
 
