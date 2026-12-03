@@ -94,6 +94,13 @@ export function parseResultsMarkdown(markdown: string, source: string): ResultsD
   }
   if (!rows.length) throw new Error("The main results table contains no data rows.");
 
-  const note = lines.find((line) => /^Records:/.test(line.trim()))?.trim() ?? null;
+  const recordsLine = lines.find((line) => /^Records:/.test(line.trim())) ?? "";
+  const count = recordsLine.match(/Records:\s*(\d+)/);
+  const seeds = recordsLine.match(/Seeds:\s*\[([^\]]+)\]/);
+  const note = count
+    ? `${Number(count[1]).toLocaleString("en-US")} labelled plausible patches${
+        seeds ? `, ${seeds[1].split(",").length} seeds` : ""
+      }. Mean +/- standard deviation on the test split.`
+    : null;
   return { source, note, rows };
 }

@@ -102,7 +102,7 @@ export default function AboutPage() {
           target="_blank"
           rel="noreferrer"
         >
-          View the repository on GitHub ↗
+          View the repository on GitHub
         </a>
       </section>
 
@@ -175,7 +175,7 @@ export default function AboutPage() {
         <h2 className="section-title">Explore the project</h2>
         <div className="link-grid">
           <a href="https://github.com/utachicodes/acrdl" target="_blank" rel="noreferrer">
-            <strong>Source code ↗</strong>
+            <strong>Source code</strong>
             <span>acrdl package, configs, scripts and tests</span>
           </a>
           <Link href="/results">

@@ -24,7 +24,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
             <div className="container footer-inner">
               <span>Abdoullah Ndao, CS 4212, Deep Learning final project</span>
               <Link href="https://github.com/utachicodes/acrdl" target="_blank" rel="noreferrer">
-                Source repository ↗
+                Source repository
               </Link>
             </div>
           </footer>

@@ -559,23 +559,24 @@ p {
 /* ---------- Tables ---------- */
 
 .table-scroll {
-  overflow-x: auto;
+  overflow-x: hidden;
   border: 1px solid var(--line);
   border-radius: 12px;
 }
 
 .data-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .data-table th,
 .data-table td {
-  padding: 11px 14px;
+  padding: 9px 9px;
   text-align: left;
   border-bottom: 1px solid var(--line-soft);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .data-table thead th {
@@ -607,8 +608,9 @@ p {
 
 .metric-value {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 11px;
 }
+.results-table th:first-child, .results-table td:first-child { width: 22%; }
 
 .results-table .row-highlight {
   background: #f2f7ff;
