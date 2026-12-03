@@ -18,12 +18,13 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
+from run_llm_judge import make_complete  # noqa: E402
+
 from acrdl.baselines.llm_judge import judge_prompt  # noqa: E402
 from acrdl.cli import toy_bugs  # noqa: E402
 from acrdl.config import load_config  # noqa: E402
 from acrdl.data import toy  # noqa: E402
 from acrdl.generation.generator import MockGenerator  # noqa: E402
-from run_llm_judge import make_complete  # noqa: E402
 
 
 def main() -> int:
