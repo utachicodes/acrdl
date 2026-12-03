@@ -24,8 +24,10 @@ npm start       # serve the production build
 | `←`, `↑`, `PageUp` | previous slide |
 | `Home` / `End` | first / last slide |
 | `O` (or `G`) | toggle slide overview; `Esc` closes it |
+| `N` | toggle the notes drawer (long-form detail for the slide) |
+| `F` | fullscreen |
 
-On-screen previous/next buttons, a slide counter and a progress bar are also available. The deck scales to fit the browser window.
+Swipe works on touch screens. On-screen previous/next buttons, a slide counter and a progress bar are also available. The deck scales to fit the browser window.
 
 ## Editing content
 
@@ -33,8 +35,8 @@ All slide text and every reported number live in [`src/content.ts`](src/content.
 
 Results provenance is documented at the top of that file:
 
-- Main comparison, per-subset, ablation and bootstrap tables: `results/underspec_entropy_check/summary.md` — **interim** results, labelled as such in the deck. `results/final/` was empty when the deck was built.
-- Wording intervention (RQ5): `results/wording_full/summary.json` — **final** results.
+- Main comparison, per-subset, ablation and bootstrap tables: `results/final/summary.md` and `results/final_judge/summary.md` (final, three seeds).
+- Wording intervention (RQ5): `results/wording_full/summary.json` (final).
 - Dataset and system figures: `report/report.md` and the repository README.
 
 ## Structure
@@ -47,3 +49,7 @@ src/app/globals.css             theme and slide styles
 src/components/Deck.tsx         navigation, scaling, overview grid
 src/components/SlideRenderer.tsx  layout renderers
 ```
+
+## Charts and theme
+
+The deck uses a light paper theme. Charts (bars, scatter, forest plot, stacked bar, model diagram) are plain SVG/CSS in `src/components/Charts.tsx` and are driven by the `charts` field in `src/content.ts`. A slide with `hide: ["table"]` shows its chart on the web while the table stays in the data for the PowerPoint export.

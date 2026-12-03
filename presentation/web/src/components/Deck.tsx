@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { slides } from "@/content";
 import SlideRenderer from "./SlideRenderer";
 
@@ -11,6 +11,13 @@ export default function Deck() {
   const [index, setIndex] = useState(0);
   const [overview, setOverview] = useState(false);
   const [scale, setScale] = useState(1);
+  const [notes, setNotes] = useState(false);
+  const prev = useRef(0);
+  const touchX = useRef<number | null>(null);
+  const dir = index >= prev.current ? "fwd" : "back";
+  useEffect(() => {
+    prev.current = index;
+  }, [index]);
 
   const step = useCallback((delta: number) => {
     setIndex((current) => Math.max(0, Math.min(slides.length - 1, current + delta)));
@@ -71,8 +78,20 @@ export default function Deck() {
           event.preventDefault();
           setOverview((open) => !open);
           break;
+        case "n":
+        case "N":
+          event.preventDefault();
+          setNotes((open) => !open);
+          break;
+        case "f":
+        case "F":
+          event.preventDefault();
+          if (document.fullscreenElement) void document.exitFullscreen();
+          else void document.documentElement.requestFullscreen?.();
+          break;
         case "Escape":
           setOverview(false);
+          setNotes(false);
           break;
         default:
           break;
@@ -86,7 +105,19 @@ export default function Deck() {
   const progress = ((index + 1) / slides.length) * 100;
 
   return (
-    <main className="deck">
+    <main
+      className="deck"
+      onTouchStart={(event) => {
+        touchX.current = event.touches[0]?.clientX ?? null;
+      }}
+      onTouchEnd={(event) => {
+        const start = touchX.current;
+        const end = event.changedTouches[0]?.clientX;
+        touchX.current = null;
+        if (start == null || end == null || Math.abs(end - start) < 50) return;
+        step(end < start ? 1 : -1);
+      }}
+    >
       <div className="topbar deck-chrome">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true" />
@@ -107,11 +138,22 @@ export default function Deck() {
           className="stage-shell"
           style={{ width: SLIDE_W, height: SLIDE_H, transform: `scale(${scale})` }}
         >
-          <div className="slide-shell">
+          <div className="slide-shell" key={current.id} data-dir={dir}>
             <SlideRenderer slide={current} index={index} total={slides.length} />
           </div>
         </div>
       </div>
+
+      <div className="progress-thin" aria-hidden="true">
+        <span style={{ width: `${progress}%` }} />
+      </div>
+
+      {notes ? (
+        <aside className="notes" aria-label="Slide notes">
+          <span className="meta-key">Notes · slide {index + 1}</span>
+          <p>{current.notes ?? current.footer ?? "No extra notes for this slide."}</p>
+        </aside>
+      ) : null}
 
       <div className="controls deck-chrome">
         <div className="nav-buttons">
@@ -129,7 +171,7 @@ export default function Deck() {
           Overview <kbd>O</kbd>
         </button>
         <span className="hint">
-          <kbd>←</kbd><kbd>→</kbd> navigate · <kbd>Home</kbd><kbd>End</kbd> jump · <kbd>O</kbd> overview
+          <kbd>←</kbd><kbd>→</kbd> navigate · <kbd>O</kbd> overview · <kbd>N</kbd> notes · <kbd>F</kbd> fullscreen
         </span>
       </div>
 

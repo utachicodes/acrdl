@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""acrdl — single entry point.
+"""acrdl: single entry point.
 
 Run `python code.py` (or `python3 code.py`). With no arguments it:
 

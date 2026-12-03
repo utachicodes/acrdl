@@ -60,6 +60,97 @@ export interface Closing {
   commands: string[];
 }
 
+export type Tone = "good" | "bad" | "warn" | "accent" | "muted";
+
+export interface Stat {
+  value: string;
+  label: string;
+  tone?: Tone;
+}
+
+export interface BarRow {
+  label: string;
+  value: number;
+  sd?: number;
+  tone?: Tone;
+  /** Optional text shown instead of the formatted value. */
+  display?: string;
+}
+
+export interface BarsChart {
+  kind: "bars";
+  title: string;
+  caption?: string;
+  domain: [number, number];
+  rows: BarRow[];
+  /** Vertical reference line, e.g. chance level. */
+  ref?: { value: number; label: string };
+}
+
+export interface ScatterPoint {
+  label: string;
+  x: number;
+  y: number;
+  tone?: Tone;
+  /** Label placement relative to the dot. */
+  place?: "r" | "l" | "t" | "b" | "tl" | "bl";
+}
+
+export interface ScatterChart {
+  kind: "scatter";
+  title: string;
+  caption?: string;
+  xLabel: string;
+  yLabel: string;
+  points: ScatterPoint[];
+}
+
+export interface ForestRow {
+  label: string;
+  est: number;
+  lo: number;
+  hi: number;
+  p: string;
+}
+
+export interface ForestChart {
+  kind: "forest";
+  title: string;
+  caption?: string;
+  domain: [number, number];
+  rows: ForestRow[];
+}
+
+export interface SplitBarSegment {
+  label: string;
+  value: number;
+  tone: Tone;
+}
+
+export interface StackChart {
+  kind: "stack";
+  title: string;
+  caption?: string;
+  segments: SplitBarSegment[];
+}
+
+export interface ArchBranch {
+  input: string;
+  op: string;
+  out: string;
+}
+
+export interface ArchChart {
+  kind: "arch";
+  title: string;
+  branches: ArchBranch[];
+  fusion: string;
+  head: string;
+  verdicts: string[];
+}
+
+export type Chart = BarsChart | ScatterChart | ForestChart | StackChart | ArchChart;
+
 export interface Slide {
   id: string;
   eyebrow: string;
@@ -75,6 +166,16 @@ export interface Slide {
   callout?: Callout;
   footer?: string;
   closing?: Closing;
+  /** "grid" renders labelled bullets as a card grid instead of rows. */
+  style?: "grid";
+  /** Big-number tiles shown under the lead. */
+  stats?: Stat[];
+  /** Parts of the slide to leave off the web version (they stay in the data for PowerPoint export). */
+  hide?: ("bullets" | "table")[];
+  /** When present, the web deck draws these; the table is hidden if listed in `hide`; the table stays for PowerPoint export. */
+  charts?: Chart[];
+  /** Long-form detail shown in the notes drawer (press N). Kept out of the slide face. */
+  notes?: string;
 }
 
 const REPO = "github.com/utachicodes/acrdl";
@@ -88,11 +189,11 @@ export const deck = {
 };
 
 /**
- * Narrative order: LANDING → IDEA → PROBLEM → RESEARCH QUESTIONS → APPROACH →
- * SYSTEM → EVIDENCE & MODEL → DATA & LABELS → EXPERIMENTS → RESULTS →
- * LIMITATIONS → CONCLUSION + REPRODUCIBILITY.
+ * Narrative order: LANDING to IDEA to PROBLEM to RESEARCH QUESTIONS to APPROACH
+ * SYSTEM to EVIDENCE & MODEL to DATA & LABELS to EXPERIMENTS to RESULTS
+ * LIMITATIONS to CONCLUSION + REPRODUCIBILITY.
  */
-export const slides: Slide[] = [
+const baseSlides: Slide[] = [
   {
     id: "landing",
     eyebrow: "CS 4212 · Final project · December 2026",
@@ -103,13 +204,13 @@ export const slides: Slide[] = [
   {
     id: "idea",
     eyebrow: "The idea",
-    title: "LLM patches can pass the tests yet be wrong - or expose a silent spec. We build a three-way reviewer that tells the two apart.",
+    title: "Passing the tests is not the same as being right. I built a reviewer that tells you which patches to trust.",
     layout: "thesis",
-    lead: "One verdict per plausible patch: accept it, reject it, or abstain and show the input where the specification is silent.",
+    lead: "Every patch that survives the tests gets one of three verdicts: accept it, reject it, or \"I honestly cannot tell, and here is the input that confuses me.\"",
     cards: [
-      { tag: "ACCEPT", title: "CORRECT", body: "Matches intended behaviour" },
-      { tag: "REJECT", title: "OVERFITTING", body: "Passes tests, breaks behaviour" },
-      { tag: "ABSTAIN", title: "SPEC-AMBIGUOUS", body: "Spec does not decide - witness input reported" },
+      { tag: "ACCEPT", title: "CORRECT", body: "Does what the task actually meant" },
+      { tag: "REJECT", title: "OVERFITTING", body: "Passes the tests, breaks everything else" },
+      { tag: "ABSTAIN", title: "SPEC-AMBIGUOUS", body: "The spec does not decide, so I show the input that proves it" },
     ],
     footer: `Abdoullah Ndao · CS 4212 Deep Learning & Neural Networks · Final project · December 2026 · ${REPO}`,
   },
@@ -117,9 +218,9 @@ export const slides: Slide[] = [
   {
     id: "problem",
     eyebrow: "01 · The problem",
-    title: "A green test suite hides two different failures",
+    title: "A green test suite can lie to your face, in two different ways",
     layout: "split",
-    lead: "Both patches below make the failing case pass. Only one is a legitimate answer to the task.",
+    lead: "Both patches below turn the red test green. Neither deserves a gold star, but for very different reasons.",
     columns: [
       {
         heading: "Overfitting",
@@ -132,9 +233,9 @@ export const slides: Slide[] = [
           "        return 4.0\n" +
           "    return 0.0                  # every other input",
         bullets: [
-          { text: "A test-only reviewer accepts this patch. The failing case passes, but intended behaviour is gone." },
+          { text: "A reviewer that only reads test results waves this through. It is basically a lookup table wearing a function costume." },
         ],
-        caption: "Both visible tests pass. Every other list returns 0.0.",
+        caption: "Both visible tests pass. Every other list gets 0.0.",
       },
       {
         heading: "Underspecification",
@@ -146,37 +247,38 @@ export const slides: Slide[] = [
           "        return 0.0\n" +
           "    return sum(numbers) / len(numbers)",
         bullets: [
-          { text: "average([]): 0.0, None, or ValueError? The docstring does not say." },
-          { text: "This patch silently picks one. Tests cannot choose between readings." },
+          { text: "What should average([]) return? 0.0, None, or an error? The docstring shrugs." },
+          { text: "This patch quietly picks one answer. The tests cannot tell you whether it picked right." },
         ],
-        caption: "The verdict should be spec-ambiguous, with [] reported as the witness input.",
+        caption: "The right verdict is spec-ambiguous, with [] as the input that exposes it.",
       },
     ],
-    footer: "A November 2026 study of coding agents on SWE-Gym found that about a quarter of test-passing patches are wrong (report §2). Prior patch-correctness work addresses only the first failure mode.",
+    footer: "About a quarter of test-passing agent patches are wrong (Nov 2026, SWE-Gym). Prior work addresses only the first failure mode.",
+    notes: "A November 2026 study of coding agents on SWE-Gym found that about a quarter of test-passing patches are wrong (report section 2). Prior patch-correctness work addresses only the first failure mode: overfitting. Nobody separates it from a silent specification.",
   },
 
   {
     id: "related-work",
     eyebrow: "Related work",
-    title: "Where this sits in prior work",
+    title: "Where this fits in the literature",
     layout: "text",
-    lead: "Most prior work predicts a binary label (correct vs overfitting). This project adds a third class for spec ambiguity and isolates it.",
+    lead: "Almost everyone before me predicts two labels: correct or overfitting. I add a third, for when the task itself is unclear.",
     bullets: [
       { label: "Patch correctness", text: "PATCH-SIM (Xiong et al. 2018, execution traces), ODS (static features), APPT (fine-tuned encoder on the diff), Crex (execution-trace embeddings), Invalidator (invariants + learned classifier), Prism 2025 (differential static analysis), RePaCA (reasoning LLM). All binary." },
       { label: "Agreement among candidates", text: "xTestCluster groups patches by outputs on generated tests; PatchFusion 2026 picks patches by candidate agreement. Neither separates a wrong patch from a silent spec." },
       { label: "Ambiguity", text: "SpecFix (ASE 2025) and ClarifyGPT cluster sampled programs to detect ambiguous tasks for code generation and repair the description; they do not judge a patch. Abstain and Validate 2025 abstains. Code-MUE / semantic entropy measures behaviour uncertainty." },
       { label: "Rewording", text: "ReCode (Wang et al. 2022, arXiv:2212.10264) applies meaning-preserving transforms to measure robustness. We reuse the transforms with the opposite question and add a per-input false-alarm guarantee." },
-      { label: "Why it matters", text: "Stack Overflow 2026: 83% use AI tools, only 6.6% trust AI on important decisions. Veracode 2026: ~44% of AI code tasks produced known vulnerabilities. Nov 2026: ~25% of test-passing patches are wrong." },
+      { label: "Why it matters", text: "Stack Overflow 2026: 83% use AI tools, but only 6.6% trust AI on important decisions. Veracode 2026: about 44% of AI code tasks produced known vulnerabilities. Nov 2026: about 25% of test-passing patches are wrong. People are right to be nervous." },
     ],
-    footer: "Report §2 and §6: every baseline above is reimplemented on identical data (same train/test split); see report/references.",
+    footer: "Every baseline above is reimplemented on identical data (same train/test split). Report sections 2 and 6.",
   },
 
   {
     id: "research-questions",
     eyebrow: "02 · Research questions",
-    title: "Five questions, one three-way verdict",
+    title: "Five questions I wanted answered",
     layout: "cards",
-    lead: "The reviewer predicts CORRECT, OVERFITTING or SPEC-AMBIGUOUS for every plausible patch - without a developer reference fix.",
+    lead: "One verdict per plausible patch (CORRECT, OVERFITTING or SPEC-AMBIGUOUS), and no developer-written fix to peek at.",
     cards: [
       {
         tag: "RQ1",
@@ -191,7 +293,7 @@ export const slides: Slide[] = [
       {
         tag: "RQ3",
         title: "Which evidence matters",
-        body: "Code, execution features, cluster structure, or contrastive training - what actually carries the signal?",
+        body: "Code, execution features, cluster structure or contrastive training: which one is actually doing the work?",
       },
       {
         tag: "RQ4",
@@ -201,7 +303,7 @@ export const slides: Slide[] = [
       {
         tag: "RQ5",
         title: "Wording dependence",
-        body: "Do meaning-preserving rewordings of the bug report localise the inputs on which the specification is silent, better than disagreement alone?",
+        body: "If I reword the bug report without changing its meaning, does behaviour wobble exactly where the spec is silent?",
       },
     ],
   },
@@ -209,8 +311,9 @@ export const slides: Slide[] = [
   {
     id: "contributions",
     eyebrow: "My contributions",
-    title: "What this project adds",
+    title: "What I actually built",
     layout: "text",
+    style: "grid",
     bullets: [
       { label: "Three-way formulation", text: "CORRECT / OVERFITTING / SPEC-AMBIGUOUS for LLM-generated repairs, without a developer reference fix." },
       { label: "Automatic labels", text: "Hidden EvalPlus tests separate correct from overfitting; controlled underspecification gives exact ground truth for where the spec is silent. No manual labelling." },
@@ -219,7 +322,7 @@ export const slides: Slide[] = [
       { label: "Neural reviewer", text: "Frozen code encoder + execution evidence + cluster-attention, cross-fitting calibration, contrastive loss, compared to reimplemented baselines." },
       { label: "Pipeline + package", text: "Complete laptop-scale pipeline released as the `acrdl` package; Next.js presentation and testing platform." },
     ],
-    footer: "And an honest empirical result: on this data the cheap disagreement rule matches or beats the learned reviewer; the wording test is negative.",
+    footer: "The honest empirical result: on this data the cheap disagreement rule beats the learned reviewer, and the wording test came back negative.",
   },
 
   {
@@ -227,38 +330,38 @@ export const slides: Slide[] = [
     eyebrow: "03 · Approach",
     title: "Judge the patch, not just the test result",
     layout: "cards",
-    lead: "Four moves turn a plausible patch into a calibrated verdict.",
+    lead: "Four moves turn \"the tests pass\" into a verdict you can act on.",
     cards: [
       {
         tag: "01",
         title: "Run the candidates",
-        body: "Execute the buggy program and every plausible patch on visible tests plus generated inputs. Behaviour, not syntax, is the evidence.",
+        body: "Run the buggy program and every plausible patch on the visible tests plus lots of generated inputs. Behaviour is the evidence, not how the code looks.",
       },
       {
         tag: "02",
         title: "Find the clusters",
-        body: "Group candidates with identical outputs. Disagreement on edge inputs is a clue - it can mean a wrong patch or a silent spec.",
+        body: "Group candidates that behave identically. Disagreement on edge inputs is a clue, but it can mean a wrong patch or a vague spec.",
       },
       {
         tag: "03",
         title: "Learn three verdicts",
-        body: "Fuse code, execution features and cluster structure into CORRECT / OVERFITTING / AMBIGUOUS; abstain with a witness input.",
+        body: "Fuse code, execution features and cluster structure into one verdict. When it is ambiguous, say so and show the witness input.",
       },
       {
         tag: "04",
         title: "Label without annotators",
-        body: "Hidden EvalPlus tests identify overfitting; controlled underspecification identifies where the spec is silent.",
+        body: "Hidden EvalPlus tests expose overfitting. Deliberately vague specs show where the spec is silent. No human labelling.",
       },
     ],
-    footer: "The contribution is the separation of a wrong patch from a silent specification - prior work treats disagreement as one phenomenon.",
+    footer: "The contribution: telling a wrong patch apart from a vague spec. Prior work treats both as plain disagreement.",
   },
 
   {
     id: "architecture",
     eyebrow: "04 · System",
-    title: "Four stages; only the last one is trained",
+    title: "Four stages, and only the last one learns anything",
     layout: "flow",
-    lead: "The pipeline runs end to end on an Apple M3 Pro laptop. Generated code executes in a separate, resource-limited process.",
+    lead: "The whole pipeline runs on one Apple M3 Pro laptop. Generated code runs in a separate, resource-limited process, because I like my laptop.",
     stages: [
       {
         number: "1",
@@ -269,7 +372,7 @@ export const slides: Slide[] = [
       {
         number: "2",
         title: "Plausibility filter",
-        body: "Keep only candidates that pass every visible test - the same gate a normal repair system would use.",
+        body: "Keep only candidates that pass every visible test, the same gate a normal repair system uses.",
         tags: ["visible tests"],
       },
       {
@@ -281,19 +384,19 @@ export const slides: Slide[] = [
       {
         number: "4",
         title: "Neural reviewer",
-        body: "Frozen UniXcoder code encoder + evidence MLP + cluster Transformer → gated fusion → three-way softmax.",
+        body: "Frozen UniXcoder code encoder, evidence MLP and cluster Transformer, then gated fusion and a three-way softmax.",
         tags: ["CORRECT", "OVERFITTING", "AMBIGUOUS"],
       },
     ],
-    footer: "Decision: accept only above a validated threshold; on AMBIGUOUS, abstain and report the input where candidates disagree.",
+    footer: "Decision rule: accept only above a validated threshold. On AMBIGUOUS, abstain and report the input where candidates disagree.",
   },
 
   {
     id: "evidence",
     eyebrow: "05 · Evidence",
-    title: "Execution evidence, not just the diff",
+    title: "Run the code. Do not just read the diff.",
     layout: "split",
-    lead: "A 30-dimensional vector per patch, plus a feature row for each behavioural cluster.",
+    lead: "Each patch gets a 30-number evidence vector, and each behaviour cluster gets its own small feature row.",
     columns: [
       {
         heading: "What the vector encodes",
@@ -323,19 +426,35 @@ export const slides: Slide[] = [
   {
     id: "model",
     eyebrow: "06 · Model",
-    title: "A frozen code encoder, two learned branches, gated fusion",
+    title: "A frozen code encoder, two learned branches, one gate",
     layout: "text",
-    lead: "Three views of the same patch are combined; a contrastive term forces the model to explain differences between candidates of one bug.",
+    hide: ["bullets"],
+    charts: [
+      {
+        kind: "arch",
+        title: "Three views of one patch, fused",
+        branches: [
+          { input: "spec + buggy function + diff", op: "UniXcoder, frozen (125M)", out: "c" },
+          { input: "30-d evidence vector", op: "2-layer MLP", out: "e" },
+          { input: "behaviour clusters (6-d tokens)", op: "2-layer Transformer, no positions", out: "k" },
+        ],
+        fusion: "gated fusion",
+        head: "linear + softmax",
+        verdicts: ["CORRECT", "OVERFITTING", "AMBIGUOUS"],
+      },
+    ],
+    lead: "The code encoder is frozen and cached so the laptop survives. Everything after it (evidence MLP, cluster Transformer, fusion, head) is trained.",
     bullets: [
       { label: "Code", text: "UniXcoder (125M) encodes spec, buggy function and diff; mean-pooled final layer c (768-d). Frozen and cached on the laptop; top-four-layer fine-tuning supported." },
       { label: "Evidence", text: "A two-layer MLP maps the 30-dimensional evidence vector to e." },
-      { label: "Clusters", text: "Each behaviour cluster is a token (6-d row). A two-layer Transformer without positional encoding contextualises them - order is meaningless. Output at the patch's cluster is k." },
+      { label: "Clusters", text: "Each behaviour cluster is a token (6-d row). A two-layer Transformer without positional encoding contextualises them, since order is meaningless. Output at the patch's cluster is k." },
       { label: "Fusion", text: "Gated fusion of c, e and k feeds a linear layer with a three-way softmax." },
       { label: "Training", text: "Class-weighted cross-entropy plus supervised contrastive loss over candidates of the same bug; batches keep a bug's candidates together." },
     ],
+    notes: "Code: UniXcoder (125M) encodes spec, buggy function and diff; mean-pooled final layer c (768-d); frozen and cached, top-four-layer fine-tuning supported. Evidence: two-layer MLP over the 30-d vector gives e. Clusters: each behaviour cluster is a 6-d token; a two-layer Transformer without positional encoding (order is meaningless) contextualises them, and the output at the patch's own cluster is k. Fusion: gated fusion of c, e, k into a linear layer with three-way softmax. Training: class-weighted cross-entropy plus supervised contrastive loss over candidates of the same bug; batches keep a bug's candidates together.",
     callout: {
       label: "Objective",
-      text: "L = L_CE + 0.1 × L_SupCon  -  same-label patches of a bug are pulled together, different-label ones pushed apart.",
+      text: "L = L_CE + 0.1 x L_SupCon. Class-weighted cross-entropy, plus a contrastive term that pulls same-label patches of one bug together and pushes different-label ones apart.",
       tone: "accent",
     },
   },
@@ -343,16 +462,16 @@ export const slides: Slide[] = [
   {
     id: "labelling",
     eyebrow: "07 · Data & labels",
-    title: "Labels from hidden tests and edited specifications",
+    title: "Labels without hiring anyone to label things",
     layout: "text",
-    lead: "No patch is labelled by hand. Ground truth comes from EvalPlus hidden tests and controlled underspecification.",
+    lead: "Not one patch was labelled by hand. Ground truth comes from EvalPlus hidden tests and deliberately underspecified tasks.",
     bullets: [
-      { label: "Rule 1", text: "Fails any hidden test → OVERFITTING." },
-      { label: "Rule 2", text: "Passes every hidden test → CORRECT, unless Rule 3 applies." },
-      { label: "Rule 3", text: "On inputs where the spec is known to be silent, hidden-test-passing candidates split into two or more behaviours → AMBIGUOUS." },
+      { label: "Rule 1", text: "Fails any hidden test: OVERFITTING." },
+      { label: "Rule 2", text: "Passes every hidden test: CORRECT, unless Rule 3 applies." },
+      { label: "Rule 3", text: "On inputs where the spec is known to be silent, hidden-test-passing candidates split into two or more behaviours: AMBIGUOUS." },
       { label: "Guard removal", text: "Delete one edge-case guard from a correct solution with the docstring sentences, examples and tests it governed. A crash becomes “must return normally”, with no value required." },
       { label: "Silent edges", text: "For bugs without a suitable guard, make the spec silent on one input class and keep the original bug; disagreement is observed, not guaranteed." },
-      { label: "Manual review", text: "12 of 162 variants excluded with recorded reasons; 150 kept - 8 guard-removal and 142 silent-edge." },
+      { label: "Manual review", text: "I read all 162 variants and threw out 12, with reasons recorded. That leaves 150: 8 guard-removal and 142 silent-edge." },
     ],
     footer: "Hidden expected values are kept only if the reference solution reproduces them in our sandbox. Splits: 70/15/15 by problem, stratified by rare labels.",
   },
@@ -360,10 +479,10 @@ export const slides: Slide[] = [
   {
     id: "datasets",
     eyebrow: "08 · Data & labels",
-    title: "Four sets, including an out-of-distribution check",
+    title: "Four datasets, including one built to be unfamiliar",
     layout: "table",
     badge: "FINAL COUNTS",
-    lead: "All data prepared by `acrdl prepare-data`.",
+    lead: "Four sources, all prepared automatically. Hidden tests supply the labels.",
     table: {
       columns: ["Set", "Bugs", "Visible / problem", "Hidden / problem", "Origin"],
       rows: [
@@ -381,15 +500,28 @@ export const slides: Slide[] = [
         "Where the bugs came from",
       ],
     },
-    footer: "These patches are the inputs to the execution-evidence stage that feeds the architecture above; features are listed in the Evidence slide. 6,083 labelled plausible patches total (5,453 correct / 478 overfitting / 152 ambiguous); 6,060 after removing 23 documented exclusions. 147 rather than 148 HumanEvalFix bugs contribute patches: HumanEval/129#hef produced NaN logits on the Apple GPU in both float16 and bfloat16 and was excluded.",
+    charts: [
+      {
+        kind: "stack",
+        title: "6,060 labelled plausible patches (test split source)",
+        caption: "Class imbalance is the point: accuracy would reward accepting everything.",
+        segments: [
+          { label: "CORRECT", value: 5433, tone: "good" },
+          { label: "OVERFITTING", value: 477, tone: "bad" },
+          { label: "AMBIGUOUS", value: 150, tone: "warn" },
+        ],
+      },
+    ],
+    footer: "All data prepared by one command: acrdl prepare-data. 147 of 148 HumanEvalFix bugs contribute patches.",
+    notes: "6,083 labelled plausible patches in total (5,453 correct / 478 overfitting / 152 ambiguous); 6,060 after removing 23 documented exclusions. 147 rather than 148 HumanEvalFix bugs contribute patches: HumanEval/129#hef produced NaN logits on the Apple GPU in both float16 and bfloat16 and was excluded (data/skip_generation.tsv).",
   },
 
   {
     id: "setup",
     eyebrow: "09 · Experiments",
-    title: "Baselines reimplemented on exactly the same data",
+    title: "Every baseline gets the same data, no favourites",
     layout: "split",
-    lead: "Fairness argument: identical training data, calibration data and test bugs for every method.",
+    lead: "Identical training data, calibration data and test bugs for every method. If my model loses, it loses fairly.",
     columns: [
       {
         heading: "Baselines",
@@ -415,23 +547,27 @@ export const slides: Slide[] = [
       },
     ],
     callout: {
-      label: "Honest reimplementation",
-      text: "PATCH-SIM/ODS/Prism target Java, Invalidator needs a reference fix, SpecFix/Code-MUE need a paid API. Each core signal is reimplemented here on identical Python data.",
+      label: "Why I reimplemented them",
+      text: "PATCH-SIM, ODS and Prism target Java, Invalidator needs a reference fix, and SpecFix and Code-MUE need a paid API. So I rebuilt each core signal on the same Python data.",
     },
   },
 
   {
     id: "thresholds",
     eyebrow: "10 · Experiments",
-    title: "A lesson on decision thresholds",
+    title: "The bug was in my thresholds, not my model",
     layout: "text",
-    lead: "The first full run exposed a calibration problem, not an architecture problem.",
+    lead: "My first full run looked terrible. It was a calibration problem, not an architecture problem.",
+    stats: [
+      { value: "3 to 10", label: "overfitting or ambiguous patches in validation", tone: "warn" },
+      { value: "\u00b10.20", label: "seed-to-seed macro-F1 spread before the fix", tone: "bad" },
+      { value: "5 folds", label: "problem-level cross-fitting of threshold and temperature", tone: "accent" },
+      { value: "\u00b10.06", label: "seed spread after the fix", tone: "good" },
+    ],
     bullets: [
-      { text: "Validation held only 3–10 overfitting or ambiguous patches. The abstain threshold landed at 0.02–0.10 and the accept threshold at 0.94–1.0." },
-      { text: "Consequence: a seed-to-seed macro-F1 spread of ±0.20, driven by thresholds rather than learning." },
-      { text: "Fix: five models on problem-level folds of train + validation; temperature and both thresholds fitted on their out-of-fold predictions. A threshold is fitted only when its class has at least 10 out-of-fold examples." },
-      { text: "The final model trains on all of train + validation. Seed spread falls to ±0.06." },
-      { text: "Every variant is also reported with plain argmax decisions - the fair comparison, because the baselines also decide by argmax." },
+      { label: "Problem", text: "With so few rare-class examples the abstain threshold landed at 0.02 to 0.10 and the accept threshold at 0.94 to 1.0. The spread came from thresholds, not learning." },
+      { label: "Fix", text: "Five models on problem-level folds; temperature and both thresholds fitted on out-of-fold predictions, and only when a class has at least 10 such examples." },
+      { label: "Final model", text: "Trains on all of train + validation. Every variant is also reported with plain argmax, the fair comparison, since the baselines decide by argmax too." },
     ],
     callout: {
       label: "Two operating views",
@@ -444,37 +580,38 @@ export const slides: Slide[] = [
   {
     id: "reading-key",
     eyebrow: "Results · reading key",
-    title: "What every reported number means",
+    title: "How to read the numbers, before the numbers",
     layout: "table",
     badge: "READING KEY",
-    lead: "All results use 6,060 labelled plausible patches from held-out test bugs. “±” is standard deviation over three independently seeded runs; a 95% CI is a bootstrap interval over problems.",
+    lead: "Everything uses 6,060 labelled plausible patches from held-out test bugs. The ± is the standard deviation over three seeded runs. A 95% CI is a bootstrap interval over problems.",
     table: {
       columns: ["Metric", "What it measures", "Read it as"],
       rows: [
         ["Macro-F1", "Mean F1 across CORRECT, OVERFITTING and SPEC-AMBIGUOUS; balances precision and recall in each class.", "higher is better"],
-        ["False accept", "Share of OVERFITTING patches wrongly accepted as correct - the safety risk.", "lower is safer"],
-        ["Correct recall", "Share of truly CORRECT patches that the reviewer accepts - the usefulness cost.", "higher is better"],
+        ["False accept", "Share of OVERFITTING patches wrongly accepted as correct. This is the safety risk.", "lower is safer"],
+        ["Correct recall", "Share of truly CORRECT patches the reviewer accepts. This is the usefulness cost.", "higher is better"],
         ["Abstain P / R", "Precision / recall of the SPEC-AMBIGUOUS verdict, i.e. the abstention.", "higher is better"],
         ["AUROC", "How well a score ranks silent-input cases, without choosing a threshold.", "0.5 is chance"],
-        ["Δ macro-F1 / p", "Full model minus baseline; negative Δ with small p means the baseline wins.", "sign matters"],
+        ["Δ macro-F1 / p", "Full model minus baseline; a negative delta with a small p means the baseline wins.", "sign matters"],
         ["6,060 patches", "Plausible test-passing candidate repairs remaining after documented exclusions.", "context"],
       ],
     },
     callout: {
       label: "Why these metrics",
-      text: "Accuracy would be misleading: most patches are CORRECT, so accepting everything scores well while accepting every overfitting patch. Macro-F1 and false accept expose that failure.",
+      text: "Accuracy is a trap here. Most patches are CORRECT, so \"accept everything\" scores about 91% while waving through every overfitting patch. Macro-F1 and false accept catch that.",
       tone: "accent",
     },
-    footer: "False accept and correct recall are always read together: a safe reviewer that rejects everything is not useful. Full definitions in report §7.",
+    footer: "Read false accept and correct recall together. A reviewer that rejects everything is perfectly safe and perfectly useless. Definitions in report section 7.",
   },
 
   {
     id: "main-results",
     eyebrow: "11 · Results",
-    title: "Main comparison on the test split",
+    title: "Plot twist: the boring baseline wins",
     layout: "table",
+    hide: ["table"],
     badge: "FINAL · 6,060 patches",
-    lead: "Mean ± standard deviation over three seeds. Calibrated full model uses cross-fitted thresholds; @argmax uses plain argmax. Encoder: hf-frozen.",
+    lead: "The one-line disagreement rule beats my neural reviewer on macro-F1. My model's real edge is a much lower false-accept rate.",
     table: {
       columns: ["Method", "Macro-F1", "False accept", "Correct recall", "Abstain P", "Abstain R"],
       rows: [
@@ -491,17 +628,51 @@ export const slides: Slide[] = [
       numeric: [1, 2, 3, 4, 5],
       hints: [
         "A baseline rule or variant of the learned reviewer",
-        "Mean F1 over the three verdict classes - higher is better",
-        "Overfitting patches accepted as correct - lower is safer",
-        "Correct patches the method accepts - higher is better",
-        "Precision of the SPEC-AMBIGUOUS verdict - higher is better",
-        "Recall of the SPEC-AMBIGUOUS verdict - higher is better",
+        "Mean F1 over the three verdict classes: higher is better",
+        "Overfitting patches accepted as correct: lower is safer",
+        "Correct patches the method accepts: higher is better",
+        "Precision of the SPEC-AMBIGUOUS verdict: higher is better",
+        "Recall of the SPEC-AMBIGUOUS verdict: higher is better",
       ],
     },
-    footer: "Source: results/final/summary.md and results/final_judge/summary.md (3 seeds, mean ± sd). Main table shown without accuracy; see report §7.",
+    charts: [
+      {
+        kind: "bars",
+        title: "Macro-F1 (higher is better)",
+        domain: [0, 0.7],
+        rows: [
+          { label: "disagreement", value: 0.533, sd: 0.065, tone: "warn" },
+          { label: "semantic entropy", value: 0.432, sd: 0.014, tone: "muted" },
+          { label: "full @argmax", value: 0.419, sd: 0.03, tone: "accent" },
+          { label: "patch-sim", value: 0.38, sd: 0.017, tone: "muted" },
+          { label: "static + GBDT", value: 0.337, sd: 0.014, tone: "muted" },
+          { label: "tests only", value: 0.317, sd: 0.003, tone: "muted" },
+          { label: "LLM judge", value: 0.197, sd: 0.023, tone: "muted" },
+          { label: "full (calibrated)", value: 0.113, sd: 0.053, tone: "accent" },
+        ],
+      },
+      {
+        kind: "scatter",
+        title: "Safety versus usefulness",
+        xLabel: "False accept rate (lower is safer)",
+        yLabel: "Correct-patch recall",
+        points: [
+          { label: "tests only", x: 1.0, y: 1.0, tone: "muted", place: "tl" },
+          { label: "static+GBDT", x: 0.966, y: 0.994, tone: "muted", place: "bl" },
+          { label: "patch-sim", x: 0.857, y: 0.979, tone: "muted", place: "t" },
+          { label: "entropy", x: 0.501, y: 0.932, tone: "muted", place: "t" },
+          { label: "full @argmax", x: 0.605, y: 0.937, tone: "accent", place: "r" },
+          { label: "disagreement", x: 0.501, y: 0.861, tone: "warn", place: "b" },
+          { label: "LLM judge", x: 0.182, y: 0.314, tone: "muted", place: "r" },
+          { label: "full (calibrated)", x: 0.027, y: 0.092, tone: "accent", place: "r" },
+        ],
+      },
+    ],
+    footer: "Mean over three seeds, test split. Every number with its standard deviation is on the next slide.",
+    notes: "Source: results/final/summary.md and results/final_judge/summary.md (3 seeds, mean ± sd). Calibrated full model uses cross-fitted thresholds; @argmax uses plain argmax. Encoder: hf-frozen. Accuracy omitted from the main table; see report section 7.",
     callout: {
       label: "Reading",
-      text: "The disagreement rule is the strongest baseline on macro-F1 (0.533 vs 0.113, p < 0.001). The model's conservative operating point accepts only 2.7% of overfitting patches but keeps only 9.2% of correct ones.",
+      text: "Disagreement scores 0.533 macro-F1 against my model's 0.113 (p < 0.001). At its cautious setting the model lets through only 2.7% of overfitting patches, but also keeps just 9.2% of correct ones. Very safe, very picky.",
       tone: "warn",
     },
   },
@@ -509,7 +680,7 @@ export const slides: Slide[] = [
   {
     id: "per-subset",
     eyebrow: "12 · Results",
-    title: "Per-subset results: where ambiguity is real",
+    title: "Per subset: where ambiguity really lives",
     layout: "table",
     badge: "FINAL",
     lead: "Macro-F1 by subset. “Candidates disagree” is the slice where at least two behaviours were observed. Transfer: model @argmax on MBPP+ mutants 0.634, HumanEvalFix 0.569 (RQ4).",
@@ -532,10 +703,11 @@ export const slides: Slide[] = [
         "F1 on inputs where at least two candidate patches disagree",
       ],
     },
-    footer: "Guard-removal F1 of 1.000 is largely a construction artifact: ambiguity is guaranteed there. Silent-edge variants and the disagreeing slice are the informative comparisons. Source: results/final/summary.md.",
+    footer: "Guard-removal 1.000 is a side effect of how I built it: ambiguity is guaranteed there. Silent-edge and disagreeing are the slices that count.",
+    notes: "Source: results/final/summary.md. Argmax variants decide by plain argmax so they are directly comparable with the baselines.",
     callout: {
       label: "RQ2",
-      text: "The learned reviewer does not beat the disagreement rule on the disagreement slice (0.346 vs 0.441). Separating a silent spec from a wrong patch is not demonstrated.",
+      text: "On the disagreement slice my reviewer scores 0.346 and the plain rule scores 0.441. So I have not shown that a learned model can separate a vague spec from a wrong patch.",
       tone: "warn",
     },
   },
@@ -543,8 +715,9 @@ export const slides: Slide[] = [
   {
     id: "ablations",
     eyebrow: "13 · Results",
-    title: "Ablations: what carries the signal",
+    title: "Ablations: pull parts out and see what breaks",
     layout: "table",
+    hide: ["table"],
     badge: "FINAL",
     lead: "Argmax decisions on the test split, so every variant is directly comparable with the baselines.",
     table: {
@@ -560,48 +733,95 @@ export const slides: Slide[] = [
       highlight: [0],
       numeric: [1, 2, 3],
       hints: [
-        "Full model with one component removed - compare with the first row",
-        "Mean F1 over the three verdict classes - higher is better",
-        "Overfitting patches accepted as correct - lower is safer",
-        "Correct patches accepted - higher is better",
+        "Full model with one component removed, compare with the first row",
+        "Mean F1 over the three verdict classes: higher is better",
+        "Overfitting patches accepted as correct: lower is safer",
+        "Correct patches accepted: higher is better",
       ],
     },
-    footer: "The code encoder alone is the weakest variant. The report's reading: execution evidence, not the code encoder alone, carries most of the signal. Source: results/final/summary.md.",
+    charts: [
+      {
+        kind: "bars",
+        title: "Macro-F1 at argmax (higher is better)",
+        domain: [0, 0.6],
+        rows: [
+          { label: "full", value: 0.419, sd: 0.03, tone: "accent" },
+          { label: "no code", value: 0.417, sd: 0.017, tone: "muted" },
+          { label: "no contrastive", value: 0.403, sd: 0.026, tone: "muted" },
+          { label: "no clusters", value: 0.404, sd: 0.031, tone: "muted" },
+          { label: "no evidence", value: 0.36, sd: 0.023, tone: "bad" },
+          { label: "code only", value: 0.352, sd: 0.01, tone: "bad" },
+        ],
+      },
+      {
+        kind: "bars",
+        title: "False accept at argmax (lower is safer)",
+        domain: [0, 1],
+        rows: [
+          { label: "full", value: 0.605, sd: 0.055, tone: "accent" },
+          { label: "no code", value: 0.607, sd: 0.082, tone: "muted" },
+          { label: "no contrastive", value: 0.567, sd: 0.247, tone: "muted" },
+          { label: "no clusters", value: 0.646, sd: 0.037, tone: "muted" },
+          { label: "no evidence", value: 0.828, sd: 0.148, tone: "bad" },
+          { label: "code only", value: 0.848, sd: 0.041, tone: "bad" },
+        ],
+      },
+    ],
+    footer: "Running the code, not reading it, carries most of the signal. Suggestive, not decisive.",
+    notes: "The code encoder alone is the weakest variant. The report's reading: execution evidence, not the code encoder alone, carries most of the signal. The no_contrastive false-accept spread (± 0.247) is large, so that difference is not meaningful. Source: results/final/summary.md.",
     callout: {
       label: "RQ3",
-      text: "Removing the evidence branch costs the most macro-F1 (0.419 → 0.360); removing clusters costs least (0.419 → 0.404). The code branch alone is never enough (0.352).",
+      text: "Losing the evidence branch hurts most (0.419 down to 0.360). Losing the clusters hurts least (0.419 down to 0.404). The code branch alone never gets past 0.352.",
     },
   },
 
   {
     id: "bootstrap",
     eyebrow: "14 · Results",
-    title: "The reviewer is not shown to beat the rule",
+    title: "The fancy model does not beat the simple rule",
     layout: "table",
+    hide: ["table"],
     badge: "FINAL",
     lead: "Paired bootstrap over problems, 2,000 resamples, first seed. Positive Δ favours the full model.",
     table: {
-      columns: ["Full model − baseline", "Δ macro-F1", "95% CI", "p"],
+      columns: ["Full model minus baseline", "Δ macro-F1", "95% CI", "p"],
       rows: [
-        ["tests_only", "−0.142", "[−0.384, −0.047]", "0.001"],
-        ["disagreement", "−0.416", "[−0.530, −0.215]", "< 0.001"],
-        ["semantic_entropy", "−0.252", "[−0.571, −0.149]", "< 0.001"],
-        ["patch_sim", "−0.181", "[−0.450, −0.074]", "< 0.001"],
-        ["static_gbdt", "−0.141", "[−0.351, −0.046]", "0.001"],
-        ["llm_judge", "+0.000", "[−0.167, +0.089]", "0.920"],
+        ["tests_only", "-0.142", "[-0.384, -0.047]", "0.001"],
+        ["disagreement", "-0.416", "[-0.530, -0.215]", "< 0.001"],
+        ["semantic_entropy", "-0.252", "[-0.571, -0.149]", "< 0.001"],
+        ["patch_sim", "-0.181", "[-0.450, -0.074]", "< 0.001"],
+        ["static_gbdt", "-0.141", "[-0.351, -0.046]", "0.001"],
+        ["llm_judge", "+0.000", "[-0.167, +0.089]", "0.920"],
       ],
       numeric: [1, 3],
       hints: [
         "Baseline compared with the full model",
-        "Full model minus baseline macro-F1 - negative means the baseline wins",
-        "Bootstrap interval for the difference - intervals excluding zero are reliable",
+        "Full model minus baseline macro-F1: negative means the baseline wins",
+        "Bootstrap interval for the difference: intervals excluding zero are reliable",
         "Chance of seeing this difference if there were no real difference",
       ],
     },
-    footer: "Every difference is significant and negative; LLM-as-judge is a coin flip vs the full model. Source: results/final/summary.md, results/final_judge/summary.md.",
+    charts: [
+      {
+        kind: "forest",
+        title: "Full model minus baseline, macro-F1 (95% bootstrap CI)",
+        caption: "Left of zero: the baseline wins. The LLM judge interval spans zero, so the two are indistinguishable.",
+        domain: [-0.6, 0.2],
+        rows: [
+          { label: "tests only", est: -0.142, lo: -0.384, hi: -0.047, p: "0.001" },
+          { label: "disagreement", est: -0.416, lo: -0.53, hi: -0.215, p: "< 0.001" },
+          { label: "semantic entropy", est: -0.252, lo: -0.571, hi: -0.149, p: "< 0.001" },
+          { label: "patch-sim", est: -0.181, lo: -0.45, hi: -0.074, p: "< 0.001" },
+          { label: "static + GBDT", est: -0.141, lo: -0.351, hi: -0.046, p: "0.001" },
+          { label: "LLM judge", est: 0.0, lo: -0.167, hi: 0.089, p: "0.920" },
+        ],
+      },
+    ],
+    footer: "Paired bootstrap over problems, 2,000 resamples, first seed.",
+    notes: "Every difference against a rule baseline is significant and negative; LLM-as-judge is a coin flip against the full model. Source: results/final/summary.md, results/final_judge/summary.md.",
     callout: {
       label: "What the model offers",
-      text: "Operating behaviour, not headline F1: at the conservative threshold it accepts 2.7% of overfitting patches (vs 50% for disagreement). The cost is keeping only 9.2% of correct patches.",
+      text: "My model's value is how it behaves, not its headline F1. At the cautious threshold it accepts 2.7% of overfitting patches, against 50% for the disagreement rule. The price is keeping only 9.2% of correct patches.",
       tone: "accent",
     },
   },
@@ -609,13 +829,16 @@ export const slides: Slide[] = [
   {
     id: "wording",
     eyebrow: "15 · RQ5",
-    title: "The wording intervention: a negative result",
+    title: "The wording idea did not work, and that is a result too",
     layout: "text",
+    hide: ["table"],
     badge: "FINAL · NEGATIVE RESULT",
-    lead: "Meaning-preserving rewordings cannot change what is correct on a determined input. We tested whether dependence between behaviour and wording localises inputs where the spec is silent.",
-    bullets: [
-      { text: "129 bugs · 4,253 inputs · 389 silent · 3,864 determined. Only 148 inputs had any candidate disagreement; 41 of those were silent." },
-      { text: "Three rewordings - syntax-tree reprint (144 bugs), parameter renaming (88), sentence reordering (37) - applied to the 150 reviewed ambiguous variants and 50 HumanEvalFix controls with identical generator settings." },
+    lead: "Rewording a bug report should not change the right answer when the spec is clear. So if behaviour shifts with the wording, that might point at the vague spots. Does it?",
+    stats: [
+      { value: "129", label: "bugs tested", tone: "accent" },
+      { value: "4,253", label: "inputs: 389 silent, 3,864 determined", tone: "accent" },
+      { value: "148", label: "inputs with any disagreement", tone: "warn" },
+      { value: "41", label: "of those were silent", tone: "bad" },
     ],
     table: {
       columns: ["Signal (AUROC on disagreeing inputs)", "Value"],
@@ -623,7 +846,7 @@ export const slides: Slide[] = [
         ["Disagreement", "0.656"],
         ["Semantic entropy", "0.663"],
         ["Wording mutual information", "0.375"],
-        ["Wording 1 − p", "0.496"],
+        ["Wording 1 minus p", "0.496"],
       ],
       numeric: [1],
       highlight: [2, 3],
@@ -632,10 +855,26 @@ export const slides: Slide[] = [
         "AUROC: 0.5 is chance, 1.0 is perfect separation",
       ],
     },
-    footer: "Permutation test at α = 0.05: false-alarm rate on determined inputs 0.000; power on silent inputs 0.005 (0.049 on silent inputs with disagreement). Per rewording w1 / w2 / w3: false alarm 0.000 / 0.000 / 0.000; power on silent-with-disagreement 0.053 / 0.000 / 0.000. Source: results/wording_full/summary.json.",
+    charts: [
+      {
+        kind: "bars",
+        title: "AUROC at locating silent inputs, among disagreeing inputs",
+        caption: "Permutation test at alpha 0.05: false alarms 0.000 (the guarantee holds), power on silent inputs 0.005.",
+        domain: [0, 1],
+        ref: { value: 0.5, label: "chance" },
+        rows: [
+          { label: "semantic entropy", value: 0.663, tone: "muted" },
+          { label: "disagreement", value: 0.656, tone: "muted" },
+          { label: "wording 1 minus p", value: 0.496, tone: "bad" },
+          { label: "wording mutual information", value: 0.375, tone: "bad" },
+        ],
+      },
+    ],
+    footer: "Three rewordings: syntax-tree reprint (144 bugs), parameter renaming (88), sentence reordering (37). Source: results/wording_full/summary.json.",
+    notes: "Rewordings were applied to the 150 reviewed ambiguous variants and 50 HumanEvalFix controls with identical generator settings. Permutation test at alpha = 0.05: false-alarm rate on determined inputs 0.000; power on silent inputs 0.005 (0.049 on silent inputs with disagreement). Per rewording w1 / w2 / w3: false alarm 0.000 / 0.000 / 0.000; power on silent-with-disagreement 0.053 / 0.000 / 0.000.",
     callout: {
       label: "RQ5 verdict",
-      text: "Negative. Wording dependence is at or below chance at identifying silent inputs, and candidates almost never disagree where the docstring is silent. Type annotations and conventions appear to be a hidden spec that paraphrase does not remove.",
+      text: "Negative. Wording dependence is at or below chance at spotting silent inputs, and candidates almost never disagree where the docstring is silent. My guess: type hints and coding conventions act as a hidden spec that no paraphrase removes.",
       tone: "danger",
     },
   },
@@ -643,15 +882,16 @@ export const slides: Slide[] = [
   {
     id: "limitations",
     eyebrow: "16 · Limitations",
-    title: "What this study does not establish",
+    title: "What this does not prove",
     layout: "text",
-    lead: "The results are a laptop-scale study on single-function Python bugs, not a claim about repository-level repair.",
+    style: "grid",
+    lead: "This is a laptop-scale study of single-function Python bugs. It says nothing about repository-level repair, so please do not quote it as if it did.",
     bullets: [
       { label: "Small generator", text: "Patches come from a 1.5B model. Larger models overfit differently and may disagree less." },
       { label: "Synthetic ambiguity", text: "Controlled underspecification is a stand-in. Silent-edge labels are noisier than guard-removal labels." },
-      { label: "Spec reduction", text: "12 variants were excluded after manual review; borderline negative-input cases remain (prime_num, is_perfect_square)." },
+      { label: "Spec reduction", text: "I excluded 12 variants after manual review. Borderline negative-input cases remain (prime_num, is_perfect_square)." },
       { label: "Observed ambiguity", text: "A bug counts as ambiguous only if sampled candidates happen to disagree; some ambiguous bugs are labelled correct." },
-      { label: "Scope", text: "HumanEval is likely in the generator's training data - mutated MBPP+ is reported separately. Repository-level repair is out of scope." },
+      { label: "Scope", text: "HumanEval is likely in the generator's training data, so mutated MBPP+ is reported separately. Repository-level repair is out of scope." },
       { label: "Results", text: "Sandbox isolation covers time and memory, not file system or network. Ambiguity is only what sampled candidates happen to disagree on; the wording result is negative." },
     ],
   },
@@ -659,21 +899,22 @@ export const slides: Slide[] = [
   {
     id: "not-done",
     eyebrow: "17 · Honesty",
-    title: "What couldn't be done in time",
+    title: "What I did not get to",
     layout: "text",
-    lead: "Time-boxed on a laptop; reported so the reader knows the boundary of the evidence.",
+    style: "grid",
+    lead: "One laptop, one deadline. Here is exactly where the evidence stops, so nobody has to guess.",
     bullets: [
-      { label: "Central win not shown", text: "The learned reviewer does not beat the disagreement rule on macro-F1. Reported as the result, not hidden." },
+      { label: "No headline win", text: "My reviewer does not beat the disagreement rule on macro-F1. I am reporting that as the result, not burying it in an appendix." },
       { label: "Temperature-1.0 pass", text: "scripts/run_diverse_sampling.sh is provided (20 candidates, T=1.0) but was not run; not in the final numbers." },
       { label: "Original tools", text: "SpecFix / PATCH-SIM / ODS / Prism / APPT / Invalidator / RePaCA cannot run on this Python data; cores reimplemented on identical data instead." },
       { label: "QuixBugs overfitting", text: "Only 9 overfitting patches; transfer is reported but not claimed." },
       { label: "Bug-level guarantee", text: "Wording test is per-input; pooled Fisher p-values are anti-conservative." },
       { label: "One excluded bug", text: "HumanEval/129#hef produces NaN logits on Apple Silicon in fp16 and bf16; documented in data/skip_generation.tsv." },
-      { label: "Progress PDF/Word", text: "The Nov-25 progress snapshot is not rebuilt with final numbers; the complete final report is report/report.md." },
+      { label: "Old progress report", text: "The Nov 25 progress snapshot still has interim numbers. The final report is report/report.md." },
     ],
     callout: {
-      label: "Still solid",
-      text: "All generation finished; data, labels, splits, code, results and honest interpretation are complete, tested and reproducible.",
+      label: "What is solid",
+      text: "Generation finished. Data, labels, splits, code and results are complete, tested and reproducible, and the conclusions are as modest as the evidence.",
       tone: "accent",
     },
   },
@@ -681,16 +922,16 @@ export const slides: Slide[] = [
   {
     id: "conclusion",
     eyebrow: "18 · Conclusion",
-    title: "A safe reviewer, and an honest mixed result",
+    title: "A cautious reviewer and an honest mixed result",
     layout: "closing",
-    lead: "Three verdicts for a plausible patch, with no developer fix required.",
+    lead: "Three verdicts for every plausible patch, no developer fix required.",
     closing: {
       points: [
-        "A three-way reviewer (CORRECT / OVERFITTING / SPEC-AMBIGUOUS) is feasible, with labels from hidden tests and controlled underspecification.",
-        "The simple disagreement rule is a strong baseline (macro-F1 0.533 vs 0.113). The reviewer's advantage is safety: 2.7% false accepts vs 50% at the conservative threshold, at a large cost in correct-patch recall.",
-        "Execution evidence, not the code encoder alone, carries most of the signal; the ablations are suggestive, not decisive.",
-        "The wording intervention is a negative result: paraphrase does not localise silent inputs.",
-        "On small models the cheap rule is more effective.",
+        "A three-way reviewer (CORRECT, OVERFITTING, SPEC-AMBIGUOUS) is feasible, with labels coming free from hidden tests and deliberately vague specs.",
+        "The simple disagreement rule is a strong baseline (macro-F1 0.533 vs 0.113). My reviewer's edge is safety: 2.7% false accepts against 50%, paid for with a big drop in correct-patch recall.",
+        "Running the code, not just reading it, carries most of the signal. The ablations are suggestive, not decisive.",
+        "The wording intervention is a negative result. Paraphrasing does not point at the silent inputs.",
+        "With a small 1.5B generator, the cheap rule is the better tool. Bigger models are future work, and probably a bigger laptop.",
       ],
       repo: REPO,
       commands: [
@@ -701,3 +942,22 @@ export const slides: Slide[] = [
     footer: `Abdoullah Ndao · CS 4212 Deep Learning & Neural Networks · December 2026 · ${REPO}`,
   },
 ];
+
+/** Insert a table-only copy of the main comparison right after the chart slide. */
+function withFullTable(list: Slide[]): Slide[] {
+  const at = list.findIndex((slide) => slide.id === "main-results");
+  const source = list[at];
+  const full: Slide = {
+    id: "main-results-table",
+    eyebrow: "11 \u00b7 Results \u00b7 full table",
+    title: "Main comparison, every number",
+    layout: "table",
+    badge: source.badge,
+    lead: "Mean \u00b1 standard deviation over three seeds. Calibrated full model uses cross-fitted thresholds; @argmax uses plain argmax. Encoder: hf-frozen.",
+    table: source.table,
+    footer: "Source: results/final/summary.md and results/final_judge/summary.md.",
+  };
+  return [...list.slice(0, at + 1), full, ...list.slice(at + 1)];
+}
+
+export const slides: Slide[] = withFullTable(baseSlides);
