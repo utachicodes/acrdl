@@ -388,3 +388,6 @@ thead th[title] { cursor: help; }
 .slide--text.roomy:has(.bullet-grid[data-many]) .bullet-card { padding: 18px 20px 20px; }
 .slide--text.roomy .bullet-grid[data-many] .bullet-card h3 { font-size: 20px; }
 .slide--text.roomy .bullet-grid[data-many] .bullet-card p { font-size: 15px; }
+
+.slide--table td:last-child, .slide--table th:last-child { white-space: nowrap; }
+.slide--table tbody td:first-child { white-space: nowrap; }

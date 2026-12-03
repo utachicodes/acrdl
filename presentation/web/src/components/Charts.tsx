@@ -232,8 +232,9 @@ function Arch({ chart }: { chart: ArchChart }) {
         <text x={fx + 65} y={mid + 17} textAnchor="middle" className="arch-sub">c, e, k</text>
         <line x1={fx + 130} x2={hx - 4} y1={mid} y2={mid} className="arch-line" markerEnd="url(#arr)" />
         <rect x={hx} y={mid - 34} width="80" height="68" rx="12" className="arch-head" />
-        <text x={hx + 40} y={mid - 2} textAnchor="middle" className="arch-head-text">linear</text>
-        <text x={hx + 40} y={mid + 17} textAnchor="middle" className="arch-head-text">softmax</text>
+        {chart.head.split(" ").map((word, i) => (
+          <text key={word} x={hx + 40} y={mid - 2 + i * 19} textAnchor="middle" className="arch-head-text">{word}</text>
+        ))}
         {chart.verdicts.map((v, i) => {
           const cy = rows[i];
           return (
