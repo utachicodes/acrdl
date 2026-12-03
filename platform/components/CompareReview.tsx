@@ -5,12 +5,13 @@ import { TOY_TASKS } from "@/lib/tasks";
 import type { DemoResponse } from "@/lib/demo-parser";
 import type { ParsedBug, ParsedPatch, Verdict } from "@/lib/demo-parser";
 
-type Method = "tests_only" | "disagreement" | "llm_judge";
+type Method = "tests_only" | "disagreement" | "llm_judge" | "general_judge";
 
 const METHODS: Array<{ id: Method; label: string; note: string }> = [
   { id: "tests_only", label: "Tests only", note: "Accepts every patch that passes the visible tests." },
   { id: "disagreement", label: "Disagreement rule", note: "Calls a bug ambiguous when candidates split into behaviours, and rejects patches that disagree with the consensus." },
-  { id: "llm_judge", label: "LLM judge, local 1.5B", note: "Qwen2.5-Coder-1.5B-Instruct reads the spec, buggy code and patch, then answers CORRECT, OVERFITTING or AMBIGUOUS." },
+  { id: "llm_judge", label: "Code model judge, 1.5B", note: "Qwen2.5-Coder-1.5B-Instruct reads the spec, buggy code and patch, then answers CORRECT, OVERFITTING or AMBIGUOUS." },
+  { id: "general_judge", label: "General model judge, 1.5B", note: "Qwen2.5-1.5B-Instruct, same size and family but not code-specialised. Comparing the two isolates the effect of code pretraining." },
 ];
 
 function isOverfitting(p: ParsedPatch): boolean {
@@ -60,11 +61,11 @@ export default function CompareReview() {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload?.message || `HTTP ${response.status}`);
       setData(payload as DemoResponse);
-      if (method === "llm_judge") {
+      if (method === "llm_judge" || method === "general_judge") {
         const jr = await fetch("/api/judge", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ task }),
+          body: JSON.stringify({ task, model: method === "general_judge" ? "general" : "code" }),
         });
         const jp = await jr.json();
         if (!jr.ok) throw new Error(jp?.message || `Judge HTTP ${jr.status}`);
@@ -84,7 +85,7 @@ export default function CompareReview() {
           bug: bug.taskId,
           patch: patch.id,
           acrdl: patch.verdict,
-          other: method === "llm_judge"
+          other: (method === "llm_judge" || method === "general_judge")
             ? (judgeVerdicts[patch.id] as Verdict) ?? "UNKNOWN"
             : otherVerdict(method, patch, bug),
           agreement: patch.agreement,

@@ -31,6 +31,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--task", required=True)
     ap.add_argument("--config", default="configs/mac.yaml")
+    ap.add_argument("--model", default=None,
+                    help="Hugging Face model id; defaults to config generator")
     args = ap.parse_args()
 
     cfg = load_config(str(ROOT / args.config))
@@ -43,7 +45,8 @@ def main() -> int:
     base = bug.problem.task_id.split("~")[0]
     sources = toy.SCRIPTED_CANDIDATES.get(base, [])
     patches = MockGenerator(toy.SCRIPTED_CANDIDATES).generate(bug, len(sources), [])
-    complete = make_complete(cfg.generator.model_name, cfg.generator.cache_dir)
+    model = args.model or cfg.generator.model_name
+    complete = make_complete(model, cfg.generator.cache_dir)
     out = {}
     for p in patches:
         answer = complete(judge_prompt(p)).strip()

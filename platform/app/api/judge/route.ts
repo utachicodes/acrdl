@@ -11,10 +11,15 @@ export const dynamic = "force-dynamic";
 
 const execFileAsync = promisify(execFile);
 const TIMEOUT_MS = 180_000;
+const MODELS: Record<string, string> = {
+  code: "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+  general: "Qwen/Qwen2.5-1.5B-Instruct",
+};
 
-function captured(task: string): Record<string, string> | null {
+function captured(task: string, model: string): Record<string, string> | null {
   try {
-    const file = path.join(process.cwd(), "data", "judge", `${task.replace(/\//g, "_")}.json`);
+    const slug = `${model}_${task.replace(/\//g, "_")}`;
+    const file = path.join(process.cwd(), "data", "judge", `${slug}.json`);
     if (!fs.existsSync(file)) return null;
     return JSON.parse(fs.readFileSync(file, "utf8")) as Record<string, string>;
   } catch {
@@ -29,7 +34,11 @@ export async function POST(request: Request) {
   } catch {
     return NextResponse.json({ error: "invalid_request", message: "A JSON body is required." }, { status: 400 });
   }
-  const task = (body as { task?: unknown } | null)?.task;
+  const payloadBody = body as { task?: unknown; model?: unknown } | null;
+  const task = payloadBody?.task;
+  const model = typeof payloadBody?.model === "string" && payloadBody.model in MODELS
+    ? payloadBody.model
+    : "code";
   if (!isAllowedTask(task)) {
     return NextResponse.json(
       { error: "invalid_task", message: "Choose one of the allowlisted toy tasks.", allowedTasks: ALLOWED_TASK_IDS },
@@ -43,15 +52,16 @@ export async function POST(request: Request) {
     const python = process.env.ACRDL_PYTHON || path.join(invocation.repoRoot, ".venv", "bin", "python3");
     const { stdout } = await execFileAsync(
       python,
-      [script, "--task", task, "--config", "configs/mac.yaml"],
+      [script, "--task", task, "--config", "configs/mac.yaml", "--model", MODELS[model]],
       { cwd: invocation.repoRoot, timeout: TIMEOUT_MS, maxBuffer: 2 * 1024 * 1024, windowsHide: true },
     );
-    return NextResponse.json({ taskId: task, source: "live-local-model", verdicts: JSON.parse(stdout) });
+    return NextResponse.json({ taskId: task, model: MODELS[model], source: "live-local-model", verdicts: JSON.parse(stdout) });
   } catch {
-    const saved = captured(task);
+    const saved = captured(task, model);
     if (saved) {
       return NextResponse.json({
         taskId: task,
+        model: MODELS[model],
         source: "captured-reference",
         verdicts: saved,
         note: "The local model cannot run in this hosted sandbox. These are real verdicts captured from Qwen2.5-Coder-1.5B-Instruct on a machine where it runs.",
