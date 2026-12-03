@@ -375,7 +375,7 @@ thead th[title] { cursor: help; }
 .roomy .stat strong { font-size: 62px; }
 .roomy .stat span { font-size: 16.5px; margin-top: 10px; }
 .roomy .bullet-grid { gap: 18px; }
-.roomy .bullet-card { padding: 28px 26px 32px; }
+.roomy .bullet-card { padding: 24px 26px 26px; }
 .roomy .bullet-card-n { font-size: 13px; }
 .roomy .bullet-card h3 { font-size: 24px; margin: 8px 0 12px; }
 .roomy .bullet-card p { font-size: 17.5px; line-height: 1.5; }

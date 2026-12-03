@@ -141,8 +141,8 @@ function ThesisBody({ slide }: { slide: Slide }) {
     <div className="thesis-body">
       {slide.lead ? <p className="lead reveal"><Rich text={slide.lead} /></p> : null}
       <div className="verdicts">
-        {slide.cards?.map((card) => {
-          const tone = card.tag === "ACCEPT" ? "accent" : card.tag === "REJECT" ? "danger" : "warn";
+        {slide.cards?.map((card, i) => {
+          const tone = i === 0 ? "accent" : i === 1 ? "danger" : "warn";
           return (
             <div className="verdict reveal" key={card.tag} data-tone={tone}>
               <VerdictGlyph tone={tone} />
@@ -223,12 +223,12 @@ function LandingBody() {
       <div className="landing-verdicts reveal">
         <span data-tone="good">CORRECT</span>
         <span data-tone="bad">OVERFITTING</span>
-        <span data-tone="warn">SPEC-AMBIGUOUS</span>
+        <span data-tone="warn">UNCLEAR TASK</span>
       </div>
       <div className="landing-facts">
-        <div className="reveal"><strong>6,060</strong><span>labelled plausible patches</span></div>
-        <div className="reveal"><strong>3</strong><span>verdicts per patch</span></div>
-        <div className="reveal"><strong>0</strong><span>developer fixes needed</span></div>
+        <div className="reveal"><strong>6,060</strong><span>fixes that pass the tests, each labelled</span></div>
+        <div className="reveal"><strong>3</strong><span>verdicts per fix</span></div>
+        <div className="reveal"><strong>0</strong><span>human-written answers needed</span></div>
       </div>
       <div className="landing-author reveal">
         <span className="landing-name">{deck.author}</span>

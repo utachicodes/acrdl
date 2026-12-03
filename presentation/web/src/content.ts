@@ -184,7 +184,7 @@ const REPO = "github.com/utachicodes/acrdl";
 
 export const deck = {
   title: "Automated Code Review and Program Repair System Using Deep Learning",
-  subtitle: "Ambiguity-aware assessment of LLM-generated patches",
+  subtitle: "Can we trust the bug fixes an AI writes? A reviewer that says yes, no, or \"the instructions are unclear\".",
   author: "Abdoullah Ndao",
   course: "CS 4212 · Deep Learning & Neural Networks · Final project · December 2026",
   repo: REPO,
@@ -206,13 +206,13 @@ const baseSlides: Slide[] = [
   {
     id: "idea",
     eyebrow: "The idea",
-    title: "Passing the tests is not the same as being right. I built a reviewer that tells you which patches to trust.",
+    title: "Passing the tests is not the same as being right. I built a reviewer that tells you which fixes to trust.",
     layout: "thesis",
-    lead: "Every patch that survives the tests gets one of three verdicts: accept it, reject it, or \"I honestly cannot tell, and here is the input that confuses me.\"",
+    lead: "My reviewer looks at a fix that passes the tests and answers one of three ways: yes, no, or \"the instructions are unclear, and here is the case that shows it.\"",
     cards: [
-      { tag: "ACCEPT", title: "CORRECT", body: "Does what the task actually meant" },
-      { tag: "REJECT", title: "OVERFITTING", body: "Passes the tests, breaks everything else" },
-      { tag: "ABSTAIN", title: "SPEC-AMBIGUOUS", body: "The spec does not decide, so I show the input that proves it" },
+      { tag: "SAY YES", title: "CORRECT", body: "Does what the task actually meant" },
+      { tag: "SAY NO", title: "OVERFITTING", body: "Cheats the tests, fails on real inputs" },
+      { tag: "ASK A HUMAN", title: "UNCLEAR TASK", body: "The instructions are unclear, so I show the case where they are" },
     ],
     footer: `Abdoullah Ndao · CS 4212 Deep Learning & Neural Networks · Final project · December 2026 · ${REPO}`,
   },
@@ -226,7 +226,7 @@ const baseSlides: Slide[] = [
     columns: [
       {
         heading: "Overfitting",
-        kicker: "wrong, but plausible",
+        kicker: "looks right, is wrong",
         code:
           "def average(numbers):\n" +
           "    if numbers == [1, 2]:       # visible test\n" +
@@ -235,13 +235,13 @@ const baseSlides: Slide[] = [
           "        return 4.0\n" +
           "    return 0.0                  # every other input",
         bullets: [
-          { text: "A reviewer that only reads test results waves this through. It is basically a lookup table wearing a function costume." },
+          { text: "A reviewer that only reads test results waves this through. It memorised the test answers instead of solving the problem." },
         ],
-        caption: "Both visible tests pass. Every other list gets 0.0.",
+        caption: "It passes both visible tests. For any other list it just says 0.0.",
       },
       {
         heading: "Underspecification",
-        kicker: "no single correct answer",
+        kicker: "the instructions do not say",
         code:
           "def average(numbers):\n" +
           '    """Return the arithmetic mean of a list."""\n' +
@@ -249,10 +249,10 @@ const baseSlides: Slide[] = [
           "        return 0.0\n" +
           "    return sum(numbers) / len(numbers)",
         bullets: [
-          { text: "What should average([]) return? 0.0, None, or an error? The docstring shrugs." },
-          { text: "This patch quietly picks one answer. The tests cannot tell you whether it picked right." },
+          { text: "What should average([]) give back? 0.0, nothing, or an error? The instructions do not say." },
+          { text: "This fix quietly picks one answer. The tests cannot tell you whether it picked the right one." },
         ],
-        caption: "The right verdict is spec-ambiguous, with [] as the input that exposes it.",
+        caption: "The right verdict is \"unclear task\", and [] is the case that shows it.",
       },
     ],
     footer: "About a quarter of test-passing agent patches are wrong (Nov 2026, SWE-Gym). Prior work addresses only the first failure mode.",
@@ -337,25 +337,25 @@ const baseSlides: Slide[] = [
       {
         tag: "01",
         title: "Run the candidates",
-        body: "Run the buggy program and every patch that passes the tests on lots of extra inputs. What the code does matters more than how it looks.",
+        body: "Take every fix that passes the tests and try it on lots of extra inputs. What the code does matters more than how it looks.",
       },
       {
         tag: "02",
-        title: "Find the clusters",
-        body: "Patches that behave the same go in one group. If the groups disagree on an edge input, something is off, but I cannot yet say whether it is a wrong patch or a vague task.",
+        title: "Group the fixes",
+        body: "Fixes that behave the same way go in one group. If the groups disagree on some input, something is off. It could be a wrong fix or unclear instructions, and I cannot tell which yet.",
       },
       {
         tag: "03",
-        title: "Learn three verdicts",
-        body: "A small neural network looks at the code and everything I measured, then picks one of three verdicts. If it says ambiguous, it shows the input that caused trouble.",
+        title: "Pick a verdict",
+        body: "A small neural network looks at the code and everything I measured, then picks one of three verdicts. If it says unclear, it shows the input that caused the trouble.",
       },
       {
         tag: "04",
-        title: "Label without annotators",
-        body: "Hidden tests catch the patches that only fooled the visible ones. The deliberately vague tasks tell me where the spec went quiet. Nobody labels anything by hand.",
+        title: "No hand labelling",
+        body: "Hidden tests catch fixes that only fooled the visible ones. The deliberately unclear tasks tell me where the instructions went quiet. Nobody labels anything by hand.",
       },
     ],
-    footer: "The part I care about is telling a wrong patch apart from a vague task. Earlier work treats both as plain disagreement.",
+    footer: "The part I care about is telling a wrong fix apart from unclear instructions. Earlier work treats both as plain disagreement.",
   },
 
   {
@@ -613,7 +613,7 @@ const baseSlides: Slide[] = [
     layout: "table",
     hide: ["table"],
     badge: "FINAL · 6,060 patches",
-    lead: "A one-line rule (do the patches disagree?) beat my neural network on overall score. What my model does have is caution: it almost never lets a wrong patch through.",
+    lead: "A one-line rule (do the fixes disagree?) beat my neural network on overall score. What my model does have is caution: it almost never lets a wrong fix through.",
     table: {
       columns: ["Method", "Macro-F1", "False accept", "Correct recall", "Abstain P", "Abstain R"],
       rows: [
@@ -640,7 +640,7 @@ const baseSlides: Slide[] = [
     charts: [
       {
         kind: "bars",
-        title: "Macro-F1 (higher is better)",
+        title: "Overall score (macro-F1, higher is better)",
         domain: [0, 0.7],
         rows: [
           { label: "disagreement", value: 0.533, sd: 0.065, tone: "warn" },
@@ -656,8 +656,8 @@ const baseSlides: Slide[] = [
       {
         kind: "scatter",
         title: "Safety versus usefulness",
-        xLabel: "False accept rate (lower is safer)",
-        yLabel: "Correct-patch recall",
+        xLabel: "Wrong fixes let through (lower is safer)",
+        yLabel: "Correct fixes kept",
         points: [
           { label: "tests only", x: 1.0, y: 1.0, tone: "muted", place: "tl" },
           { label: "static+GBDT", x: 0.966, y: 0.994, tone: "muted", place: "bl" },
@@ -674,7 +674,7 @@ const baseSlides: Slide[] = [
     notes: "Source: results/final/summary.md and results/final_judge/summary.md (3 seeds, mean ± sd). Calibrated full model uses cross-fitted thresholds; @argmax uses plain argmax. Encoder: hf-frozen. Accuracy omitted from the main table; see report section 7.",
     callout: {
       label: "Reading",
-      text: "Disagreement scores 0.533 macro-F1 against my model's 0.113 (p < 0.001). At its cautious setting the model lets through only 2.7% of overfitting patches, but also keeps just 9.2% of correct ones. Very safe, very picky.",
+      text: "Overall score: the rule gets 0.533, my model 0.113. At its careful setting my model let through only 2.7% of wrong fixes, but it also kept just 9.2% of the correct ones. Very safe, very picky.",
       tone: "warn",
     },
   },
@@ -830,17 +830,17 @@ const baseSlides: Slide[] = [
 
   {
     id: "wording",
-    eyebrow: "15 · RQ5",
+    eyebrow: "The wording test: result",
     title: "The wording test did not work, and that is a result too",
     layout: "text",
     hide: ["table"],
     badge: "FINAL · NEGATIVE RESULT",
-    lead: "Did behaviour shift with the wording on the vague inputs? Not in any way you could use.",
+    lead: "Did the answers move with the wording on the unclear inputs? Not in any way you could use.",
     stats: [
       { value: "129", label: "bugs tested", tone: "accent" },
-      { value: "4,253", label: "inputs: 389 silent, 3,864 determined", tone: "accent" },
-      { value: "148", label: "inputs with any disagreement", tone: "warn" },
-      { value: "41", label: "of those were silent", tone: "bad" },
+      { value: "4,253", label: "inputs checked (389 unclear, 3,864 clear)", tone: "accent" },
+      { value: "148", label: "inputs where fixes disagreed", tone: "warn" },
+      { value: "41", label: "of those were unclear ones", tone: "bad" },
     ],
     table: {
       columns: ["Signal (AUROC on disagreeing inputs)", "Value"],
@@ -860,15 +860,15 @@ const baseSlides: Slide[] = [
     charts: [
       {
         kind: "bars",
-        title: "AUROC at locating silent inputs, among disagreeing inputs",
-        caption: "Permutation test at alpha 0.05: false alarms 0.000 (the guarantee holds), power on silent inputs 0.005.",
+        title: "How well each signal spots the unclear inputs (0.5 is a coin flip)",
+        caption: "The wording test never raised a false alarm, which is good. But it caught only 0.5% of the unclear inputs.",
         domain: [0, 1],
         ref: { value: 0.5, label: "chance" },
         rows: [
-          { label: "semantic entropy", value: 0.663, tone: "muted" },
-          { label: "disagreement", value: 0.656, tone: "muted" },
-          { label: "wording 1 minus p", value: 0.496, tone: "bad" },
-          { label: "wording mutual information", value: 0.375, tone: "bad" },
+          { label: "how spread out the groups are", value: 0.663, tone: "muted" },
+          { label: "do the fixes disagree?", value: 0.656, tone: "muted" },
+          { label: "wording test, p-value", value: 0.496, tone: "bad" },
+          { label: "wording test, information", value: 0.375, tone: "bad" },
         ],
       },
     ],
@@ -876,7 +876,7 @@ const baseSlides: Slide[] = [
     notes: "Rewordings were applied to the 150 reviewed ambiguous variants and 50 HumanEvalFix controls with identical generator settings. Permutation test at alpha = 0.05: false-alarm rate on determined inputs 0.000; power on silent inputs 0.005 (0.049 on silent inputs with disagreement). Per rewording w1 / w2 / w3: false alarm 0.000 / 0.000 / 0.000; power on silent-with-disagreement 0.053 / 0.000 / 0.000.",
     callout: {
       label: "RQ5 verdict",
-      text: "Negative. Wording dependence is at or below chance at spotting silent inputs, and candidates almost never disagree where the docstring is silent. My guess: type hints and coding conventions act as a hidden spec that no paraphrase removes.",
+      text: "Negative. The wording signal is no better than a coin flip at spotting unclear inputs, and fixes almost never disagree where the instructions are unclear anyway. My guess: type hints and coding habits quietly fill in the gaps, and rewording cannot remove them.",
       tone: "danger",
     },
   },
@@ -926,14 +926,14 @@ const baseSlides: Slide[] = [
     eyebrow: "18 · Conclusion",
     title: "The short version",
     layout: "closing",
-    lead: "A reviewer that can say correct, wrong, or \"the task is unclear\".",
+    lead: "A reviewer that can say yes, no, or \"the instructions are unclear\".",
     closing: {
       points: [
-        "Asking for three answers instead of two works, and the labels came for free from hidden tests and deliberately vague tasks.",
-        "A simple rule beat my neural network on overall score (0.533 against 0.113). My network was much safer, though: it let through 2.7% of wrong patches against 50%. The price was that it kept only 9.2% of the correct ones.",
-        "Running the patches taught the model more than reading them did.",
-        "The wording test did not show where a task is vague. My guess is that type hints and ordinary coding conventions already fill in most of the spec.",
-        "With a small 1.5B generator the cheap rule is the better tool. Bigger models are next, and probably a bigger laptop.",
+        "Asking for three answers instead of two works. The labels came for free from hidden tests and deliberately unclear tasks.",
+        "A simple rule beat my neural network on overall score (0.533 against 0.113). But my network was much safer: it let through 2.7% of wrong fixes against 50%. The catch is that it kept only 9.2% of the correct ones.",
+        "Running the fixes taught the model more than just reading the code.",
+        "The wording test did not show where a task is unclear. My guess is that type hints and normal coding habits already fill in most of the gaps.",
+        "With a small model the cheap rule wins. Bigger models are next, and probably a bigger laptop.",
       ],
       repo: REPO,
       commands: [
@@ -959,7 +959,7 @@ const baseSlides: Slide[] = [
     ],
     callout: {
       label: "The catch",
-      text: "The tools got fast. The checking did not. People use AI a lot and trust it very little, and that gap is where this project lives.",
+      text: "The tools got fast. The checking did not. People use AI a lot and trust it very little, and that gap is what my project is about.",
       tone: "accent",
     },
     footer: "Sources: Stack Overflow Developer Survey 2026, Veracode 2026, a November 2026 study of coding agents on SWE-Gym. Details in the report.",
@@ -972,11 +972,11 @@ const baseSlides: Slide[] = [
     layout: "text",
     roomy: true,
     style: "grid",
-    lead: "Nobody is being lazy on purpose. Accepting a green fix is the sensible thing to do, right up until it is not.",
+    lead: "Nobody is being lazy. A green check feels like a good reason to say yes. Usually it is. Sometimes it is not.",
     bullets: [
       { label: "It is fast", text: "An agent can propose a fix in seconds. Reading it properly takes minutes, and there are a lot of fixes." },
-      { label: "Tests feel objective", text: "A passing suite looks like proof. It is really a handful of examples the fix happened to survive." },
-      { label: "Nobody reads every patch", text: "Reviewers are busy. A green check is the one signal that scales, so it gets all of the trust." },
+      { label: "Tests feel objective", text: "A passing test suite looks like proof. It is really a few examples that the fix happened to get right." },
+      { label: "Nobody reads every patch", text: "Reviewers are busy. The green check is the one signal that is quick, so it gets all the trust." },
     ],
     callout: {
       label: "My starting point",
@@ -992,15 +992,15 @@ const baseSlides: Slide[] = [
     layout: "text",
     roomy: true,
     style: "grid",
-    lead: "Ambiguity hides at the edges. The description covers the normal case and goes quiet exactly where fixes start to differ.",
+    lead: "Say you ask someone to find the average of a list, and you never say what to do when the list is empty. Two people can answer differently and both be reasonable. That is ambiguity.",
     bullets: [
-      { label: "Empty input", text: "average([]) crashes in the buggy version. Should the fix return 0.0, None or an error? The docstring shrugs, and all three make the crash go away." },
-      { label: "Negative numbers", text: "Is -4 a perfect square? Is -7 prime? Task descriptions rarely say. A few of my own cases (prime_num, is_perfect_square) sit right on this line." },
-      { label: "Anything else they skipped", text: "Authors stop writing where they stop worrying. Several different fixes can all be reasonable, and the tests cannot pick one." },
+      { label: "Empty input", text: "average([]) crashed in the buggy code. Should the fix give back 0, nothing, or an error? The instructions do not say, and all three stop the crash." },
+      { label: "Negative numbers", text: "Is -4 a perfect square? Is -7 prime? The instructions usually never say, so different fixes give different answers." },
+      { label: "Anything they skipped", text: "People writing instructions stop where they stop worrying. Whatever they did not think about is where fixes can disagree." },
     ],
     callout: {
       label: "How I got ground truth",
-      text: "I took good solutions and deleted one edge-case rule, plus the sentences and tests about it. Now I know exactly where the spec went quiet. I read all 162 variants I made and kept 150.",
+      text: "I started with good solutions and removed one rule about an odd case, along with the sentences and tests that mentioned it. Now I know exactly where the instructions go quiet. I made 162 of these, checked each by hand, and kept 150.",
       tone: "accent",
     },
   },
@@ -1010,16 +1010,16 @@ const baseSlides: Slide[] = [
     eyebrow: "The wording test",
     title: "My own idea: ask the same question in different words",
     layout: "text",
-    lead: "If a task is clear, rephrasing it should not change the right answer. If it is vague, a model may fill the gap differently depending on how you phrase things. So I reworded every bug report and watched where the answers moved.",
+    lead: "If the instructions are clear, saying them differently should not change the right answer. If they are unclear, a model might fill the gap differently depending on how it was asked. So I reworded every bug report and watched where the answers moved.",
     bullets: [
-      { label: "Reprint the code", text: "Print the function back out, so the formatting changes and the meaning does not." },
+      { label: "Reprint the code", text: "Print the function back out so the formatting changes and the meaning does not." },
       { label: "Rename parameters", text: "Call the list xs instead of numbers. Same task, different label." },
       { label: "Reorder sentences", text: "Shuffle the description. Same facts, different order." },
-      { label: "The bet", text: "Behaviour that wobbles with the wording should sit on the inputs where the spec is silent." },
+      { label: "The bet", text: "If the answers wobble when I reword things, that is probably where the instructions are unclear." },
     ],
     callout: {
       label: "Where it came from",
-      text: "Candidates disagreeing cannot tell me whether a fix is wrong or the spec is vague, and I kept hitting that wall. Earlier work rewords tasks to test robustness. I borrowed those rewordings and asked the opposite question.",
+      text: "Fixes disagreeing cannot tell me whether a fix is wrong or the instructions are unclear, and I kept hitting that wall. Earlier researchers reword tasks to test whether models are robust. I borrowed their rewordings and asked the opposite question.",
       tone: "accent",
     },
     footer: "Used on the 150 reviewed ambiguous variants and 50 HumanEvalFix controls: reprint on 144 bugs, renaming on 88, reordering on 37.",
@@ -1033,12 +1033,12 @@ const baseSlides: Slide[] = [
     style: "grid",
     lead: "One laptop and one deadline. Here is where the evidence stops.",
     bullets: [
-      { label: "A bigger generator", text: "I used a 1.5B model. Bigger models make different mistakes and may disagree a lot less." },
-      { label: "Real ambiguity", text: "My vague specs are made on purpose. The ones in the wild are messier." },
-      { label: "More samples", text: "I wrote a hotter, 20-candidate sampling pass and ran out of time. It is in the repo, unrun." },
-      { label: "The original tools", text: "Most published baselines target Java or need paid APIs, so I rebuilt their core ideas on the same Python data." },
-      { label: "A model that wins", text: "My reviewer lost to a one-line rule on overall score. With more time I would dig into why." },
-      { label: "Beyond one function", text: "Everything here is a single-function Python bug. Whole repositories are a different animal." },
+      { label: "A bigger generator", text: "I used a small 1.5B model. Bigger models make different mistakes and may disagree a lot less." },
+      { label: "Real ambiguity", text: "I made my unclear tasks on purpose. The real ones out there are messier." },
+      { label: "More samples", text: "I wrote a second, more varied run (20 fixes per bug) and ran out of time. The code is in the repo, unused." },
+      { label: "The original tools", text: "Most published methods only work on Java or need paid APIs, so I rebuilt their main ideas on my Python data." },
+      { label: "A model that wins", text: "My network lost to a one-line rule. With more time I would find out why." },
+      { label: "Beyond one function", text: "Every bug here is one small Python function. Big real projects are a different story." },
     ],
     footer: "The full limitations list is in the appendix.",
   },
