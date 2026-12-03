@@ -556,6 +556,22 @@ p {
   color: var(--ink-soft);
 }
 
+/* ---------- Verdict badges for comparison ---------- */
+
+.verdict {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  border-radius: 999px;
+  padding: 3px 9px;
+  white-space: nowrap;
+}
+.verdict-correct { background: var(--green-soft); color: var(--green); }
+.verdict-overfitting { background: var(--red-soft); color: var(--red); }
+.verdict-ambiguous { background: var(--amber-soft); color: var(--amber); }
+.verdict-filtered { background: var(--gray-soft); color: var(--ink-soft); }
+
 /* ---------- Tables ---------- */
 
 .table-scroll {

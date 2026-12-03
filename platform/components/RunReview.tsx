@@ -131,12 +131,10 @@ export default function RunReview() {
         <div className="eyebrow">Interactive demo, acrdl offline reviewer</div>
         <h1>Run a review</h1>
         <p className="hero-lead">
-          Pick a toy bug and see <code>acrdl</code>&apos;s reviewer judge each scripted repair
-          candidate: correct, overfitting or spec-ambiguous. This is the project&apos;s own
-          reviewer output on a fixed allowlisted set of toy tasks. Nothing is invented.
-          It runs the real <code>acrdl demo</code> in a time-limited subprocess where a backend
-          is available; on this hosted copy it shows real output captured on a machine where
-          acrdl runs (labelled below).
+          Pick a toy bug and see how <code>acrdl</code> judges each scripted repair: correct,
+          overfitting or spec-ambiguous. Live execution needs a Python backend, so this hosted
+          copy shows genuine output captured on a machine where acrdl runs. The label appears
+          with the results.
         </p>
         <div className="hero-tags">
           <span>Offline toy benchmark</span>
