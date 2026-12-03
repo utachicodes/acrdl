@@ -367,3 +367,24 @@ thead th[title] { cursor: help; }
   html, body, .deck { height: auto; background: #fff; }
   .deck-chrome, .progress-thin, .notes { display: none !important; }
 }
+
+/* ---------- Roomy variant: fewer items, bigger type ---------- */
+.roomy .slide-body { gap: 24px; padding-top: 26px; }
+.roomy .lead { font-size: 23px; line-height: 1.45; }
+.roomy .stat { padding: 24px 24px 26px; }
+.roomy .stat strong { font-size: 62px; }
+.roomy .stat span { font-size: 16.5px; margin-top: 10px; }
+.roomy .bullet-grid { gap: 18px; }
+.roomy .bullet-card { padding: 28px 26px 32px; }
+.roomy .bullet-card-n { font-size: 13px; }
+.roomy .bullet-card h3 { font-size: 24px; margin: 8px 0 12px; }
+.roomy .bullet-card p { font-size: 17.5px; line-height: 1.5; }
+.roomy .callout { padding: 20px 26px 22px; }
+.roomy .callout-label { font-size: 12px; margin-bottom: 8px; }
+.roomy .callout p { font-size: 19.5px; line-height: 1.45; }
+.roomy .bullets li { font-size: 21px; padding: 18px 0; }
+.roomy .bullets[data-labelled] li { grid-template-columns: 230px 1fr; }
+.roomy .bullet-label { font-size: 18px; }
+.slide--text.roomy:has(.bullet-grid[data-many]) .bullet-card { padding: 18px 20px 20px; }
+.slide--text.roomy .bullet-grid[data-many] .bullet-card h3 { font-size: 20px; }
+.slide--text.roomy .bullet-grid[data-many] .bullet-card p { font-size: 15px; }

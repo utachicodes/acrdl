@@ -168,6 +168,8 @@ export interface Slide {
   closing?: Closing;
   /** "grid" renders labelled bullets as a card grid instead of rows. */
   style?: "grid";
+  /** Larger type for slides with only a little content. */
+  roomy?: boolean;
   /** Big-number tiles shown under the lead. */
   stats?: Stat[];
   /** Parts of the slide to leave off the web version (they stay in the data for PowerPoint export). */
@@ -328,32 +330,32 @@ const baseSlides: Slide[] = [
   {
     id: "approach",
     eyebrow: "03 · Approach",
-    title: "Judge the patch, not just the test result",
+    title: "How the reviewer works, in four steps",
     layout: "cards",
-    lead: "Four moves turn \"the tests pass\" into a verdict you can act on.",
+    lead: "Instead of trusting the green check, I look at what the patches actually do.",
     cards: [
       {
         tag: "01",
         title: "Run the candidates",
-        body: "Run the buggy program and every plausible patch on the visible tests plus lots of generated inputs. Behaviour is the evidence, not how the code looks.",
+        body: "Run the buggy program and every patch that passes the tests on lots of extra inputs. What the code does matters more than how it looks.",
       },
       {
         tag: "02",
         title: "Find the clusters",
-        body: "Group candidates that behave identically. Disagreement on edge inputs is a clue, but it can mean a wrong patch or a vague spec.",
+        body: "Patches that behave the same go in one group. If the groups disagree on an edge input, something is off, but I cannot yet say whether it is a wrong patch or a vague task.",
       },
       {
         tag: "03",
         title: "Learn three verdicts",
-        body: "Fuse code, execution features and cluster structure into one verdict. When it is ambiguous, say so and show the witness input.",
+        body: "A small neural network looks at the code and everything I measured, then picks one of three verdicts. If it says ambiguous, it shows the input that caused trouble.",
       },
       {
         tag: "04",
         title: "Label without annotators",
-        body: "Hidden EvalPlus tests expose overfitting. Deliberately vague specs show where the spec is silent. No human labelling.",
+        body: "Hidden tests catch the patches that only fooled the visible ones. The deliberately vague tasks tell me where the spec went quiet. Nobody labels anything by hand.",
       },
     ],
-    footer: "The contribution: telling a wrong patch apart from a vague spec. Prior work treats both as plain disagreement.",
+    footer: "The part I care about is telling a wrong patch apart from a vague task. Earlier work treats both as plain disagreement.",
   },
 
   {
@@ -611,7 +613,7 @@ const baseSlides: Slide[] = [
     layout: "table",
     hide: ["table"],
     badge: "FINAL · 6,060 patches",
-    lead: "The one-line disagreement rule beats my neural reviewer on macro-F1. My model's real edge is a much lower false-accept rate.",
+    lead: "A one-line rule (do the patches disagree?) beat my neural network on overall score. What my model does have is caution: it almost never lets a wrong patch through.",
     table: {
       columns: ["Method", "Macro-F1", "False accept", "Correct recall", "Abstain P", "Abstain R"],
       rows: [
@@ -668,7 +670,7 @@ const baseSlides: Slide[] = [
         ],
       },
     ],
-    footer: "Mean over three seeds, test split. Every number with its standard deviation is on the next slide.",
+    footer: "Mean over three seeds on held-out bugs. Every number, with its spread, is in the appendix.",
     notes: "Source: results/final/summary.md and results/final_judge/summary.md (3 seeds, mean ± sd). Calibrated full model uses cross-fitted thresholds; @argmax uses plain argmax. Encoder: hf-frozen. Accuracy omitted from the main table; see report section 7.",
     callout: {
       label: "Reading",
@@ -829,11 +831,11 @@ const baseSlides: Slide[] = [
   {
     id: "wording",
     eyebrow: "15 · RQ5",
-    title: "The wording idea did not work, and that is a result too",
+    title: "The wording test did not work, and that is a result too",
     layout: "text",
     hide: ["table"],
     badge: "FINAL · NEGATIVE RESULT",
-    lead: "Rewording a bug report should not change the right answer when the spec is clear. So if behaviour shifts with the wording, that might point at the vague spots. Does it?",
+    lead: "Did behaviour shift with the wording on the vague inputs? Not in any way you could use.",
     stats: [
       { value: "129", label: "bugs tested", tone: "accent" },
       { value: "4,253", label: "inputs: 389 silent, 3,864 determined", tone: "accent" },
@@ -922,16 +924,16 @@ const baseSlides: Slide[] = [
   {
     id: "conclusion",
     eyebrow: "18 · Conclusion",
-    title: "A cautious reviewer and an honest mixed result",
+    title: "The short version",
     layout: "closing",
-    lead: "Three verdicts for every plausible patch, no developer fix required.",
+    lead: "A reviewer that can say correct, wrong, or \"the task is unclear\".",
     closing: {
       points: [
-        "A three-way reviewer (CORRECT, OVERFITTING, SPEC-AMBIGUOUS) is feasible, with labels coming free from hidden tests and deliberately vague specs.",
-        "The simple disagreement rule is a strong baseline (macro-F1 0.533 vs 0.113). My reviewer's edge is safety: 2.7% false accepts against 50%, paid for with a big drop in correct-patch recall.",
-        "Running the code, not just reading it, carries most of the signal. The ablations are suggestive, not decisive.",
-        "The wording intervention is a negative result. Paraphrasing does not point at the silent inputs.",
-        "With a small 1.5B generator, the cheap rule is the better tool. Bigger models are future work, and probably a bigger laptop.",
+        "Asking for three answers instead of two works, and the labels came for free from hidden tests and deliberately vague tasks.",
+        "A simple rule beat my neural network on overall score (0.533 against 0.113). My network was much safer, though: it let through 2.7% of wrong patches against 50%. The price was that it kept only 9.2% of the correct ones.",
+        "Running the patches taught the model more than reading them did.",
+        "The wording test did not show where a task is vague. My guess is that type hints and ordinary coding conventions already fill in most of the spec.",
+        "With a small 1.5B generator the cheap rule is the better tool. Bigger models are next, and probably a bigger laptop.",
       ],
       repo: REPO,
       commands: [
@@ -940,6 +942,114 @@ const baseSlides: Slide[] = [
       ],
     },
     footer: `Abdoullah Ndao · CS 4212 Deep Learning & Neural Networks · December 2026 · ${REPO}`,
+  },
+
+  {
+    id: "why-now",
+    eyebrow: "Why this matters",
+    title: "AI writes a lot of our code now. So who checks it?",
+    layout: "text",
+    roomy: true,
+    lead: "Most developers use AI tools every day, and fixing bugs is one of the first jobs we hand over. It is fast and it is cheap. Most of the time the fix gets accepted the moment the tests turn green.",
+    stats: [
+      { value: "83%", label: "of developers use AI tools (Stack Overflow 2026)", tone: "accent" },
+      { value: "6.6%", label: "trust AI with important decisions (same survey)", tone: "warn" },
+      { value: "44%", label: "of AI coding tasks produced known vulnerabilities (Veracode 2026)", tone: "bad" },
+      { value: "25%", label: "of test-passing agent patches are still wrong (Nov 2026 study)", tone: "bad" },
+    ],
+    callout: {
+      label: "The catch",
+      text: "The tools got fast. The checking did not. People use AI a lot and trust it very little, and that gap is where this project lives.",
+      tone: "accent",
+    },
+    footer: "Sources: Stack Overflow Developer Survey 2026, Veracode 2026, a November 2026 study of coding agents on SWE-Gym. Details in the report.",
+  },
+
+  {
+    id: "trust-tests",
+    eyebrow: "Why people do it",
+    title: "Tests go green, we hit merge. Here is why that happens.",
+    layout: "text",
+    roomy: true,
+    style: "grid",
+    lead: "Nobody is being lazy on purpose. Accepting a green fix is the sensible thing to do, right up until it is not.",
+    bullets: [
+      { label: "It is fast", text: "An agent can propose a fix in seconds. Reading it properly takes minutes, and there are a lot of fixes." },
+      { label: "Tests feel objective", text: "A passing suite looks like proof. It is really a handful of examples the fix happened to survive." },
+      { label: "Nobody reads every patch", text: "Reviewers are busy. A green check is the one signal that scales, so it gets all of the trust." },
+    ],
+    callout: {
+      label: "My starting point",
+      text: "Passing the tests is the software engineering version of \"trust me bro\". I wanted something that could look at a fix and tell me whether to actually trust it.",
+      tone: "accent",
+    },
+  },
+
+  {
+    id: "ambiguity",
+    eyebrow: "Where ambiguity shows up",
+    title: "Sometimes the task itself does not say what is right",
+    layout: "text",
+    roomy: true,
+    style: "grid",
+    lead: "Ambiguity hides at the edges. The description covers the normal case and goes quiet exactly where fixes start to differ.",
+    bullets: [
+      { label: "Empty input", text: "average([]) crashes in the buggy version. Should the fix return 0.0, None or an error? The docstring shrugs, and all three make the crash go away." },
+      { label: "Negative numbers", text: "Is -4 a perfect square? Is -7 prime? Task descriptions rarely say. A few of my own cases (prime_num, is_perfect_square) sit right on this line." },
+      { label: "Anything else they skipped", text: "Authors stop writing where they stop worrying. Several different fixes can all be reasonable, and the tests cannot pick one." },
+    ],
+    callout: {
+      label: "How I got ground truth",
+      text: "I took good solutions and deleted one edge-case rule, plus the sentences and tests about it. Now I know exactly where the spec went quiet. I read all 162 variants I made and kept 150.",
+      tone: "accent",
+    },
+  },
+
+  {
+    id: "wording-story",
+    eyebrow: "The wording test",
+    title: "My own idea: ask the same question in different words",
+    layout: "text",
+    lead: "If a task is clear, rephrasing it should not change the right answer. If it is vague, a model may fill the gap differently depending on how you phrase things. So I reworded every bug report and watched where the answers moved.",
+    bullets: [
+      { label: "Reprint the code", text: "Print the function back out, so the formatting changes and the meaning does not." },
+      { label: "Rename parameters", text: "Call the list xs instead of numbers. Same task, different label." },
+      { label: "Reorder sentences", text: "Shuffle the description. Same facts, different order." },
+      { label: "The bet", text: "Behaviour that wobbles with the wording should sit on the inputs where the spec is silent." },
+    ],
+    callout: {
+      label: "Where it came from",
+      text: "Candidates disagreeing cannot tell me whether a fix is wrong or the spec is vague, and I kept hitting that wall. Earlier work rewords tasks to test robustness. I borrowed those rewordings and asked the opposite question.",
+      tone: "accent",
+    },
+    footer: "Used on the 150 reviewed ambiguous variants and 50 HumanEvalFix controls: reprint on 144 bugs, renaming on 88, reordering on 37.",
+  },
+
+  {
+    id: "improve",
+    eyebrow: "What I would do better",
+    title: "What I did not get to, and what I would fix first",
+    layout: "text",
+    style: "grid",
+    lead: "One laptop and one deadline. Here is where the evidence stops.",
+    bullets: [
+      { label: "A bigger generator", text: "I used a 1.5B model. Bigger models make different mistakes and may disagree a lot less." },
+      { label: "Real ambiguity", text: "My vague specs are made on purpose. The ones in the wild are messier." },
+      { label: "More samples", text: "I wrote a hotter, 20-candidate sampling pass and ran out of time. It is in the repo, unrun." },
+      { label: "The original tools", text: "Most published baselines target Java or need paid APIs, so I rebuilt their core ideas on the same Python data." },
+      { label: "A model that wins", text: "My reviewer lost to a one-line rule on overall score. With more time I would dig into why." },
+      { label: "Beyond one function", text: "Everything here is a single-function Python bug. Whole repositories are a different animal." },
+    ],
+    footer: "The full limitations list is in the appendix.",
+  },
+
+  {
+    id: "appendix",
+    eyebrow: "Appendix",
+    title: "The technical details",
+    layout: "text",
+    roomy: true,
+    lead: "Everything that did not fit in the talk: research questions, related work, the model, the data, the baselines, the thresholds, and every table.",
   },
 ];
 
@@ -960,4 +1070,33 @@ function withFullTable(list: Slide[]): Slide[] {
   return [...list.slice(0, at + 1), full, ...list.slice(at + 1)];
 }
 
-export const slides: Slide[] = withFullTable(baseSlides);
+const MAIN = [
+  "landing", "why-now", "trust-tests", "idea", "problem", "ambiguity", "approach",
+  "wording-story", "main-results", "wording", "improve", "conclusion",
+];
+const APPENDIX = [
+  "appendix", "research-questions", "related-work", "contributions", "architecture", "evidence", "model",
+  "labelling", "datasets", "setup", "thresholds", "reading-key", "main-results-table", "per-subset",
+  "ablations", "bootstrap", "limitations", "not-done",
+];
+
+function arrange(list: Slide[]): Slide[] {
+  const byId = new Map(list.map((slide) => [slide.id, slide]));
+  const ids = [...MAIN, ...APPENDIX];
+  const missing = list.filter((slide) => !ids.includes(slide.id)).map((slide) => slide.id);
+  if (missing.length) throw new Error(`slides missing from order: ${missing.join(", ")}`);
+  return ids.map((id) => {
+    const slide = byId.get(id);
+    if (!slide) throw new Error(`unknown slide id ${id}`);
+    if (APPENDIX.includes(id) && id !== "appendix" && !slide.eyebrow.startsWith("Appendix")) {
+      const label = slide.eyebrow.replace(/^[0-9]+ \u00b7 /, "");
+      return { ...slide, eyebrow: `Appendix \u00b7 ${label}` };
+    }
+    if (MAIN.includes(id)) {
+      return { ...slide, eyebrow: slide.eyebrow.replace(/^[0-9]+ \u00b7 /, "") };
+    }
+    return slide;
+  });
+}
+
+export const slides: Slide[] = arrange(withFullTable(baseSlides));

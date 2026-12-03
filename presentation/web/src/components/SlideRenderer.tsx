@@ -203,7 +203,7 @@ function CardsBody({ slide }: { slide: Slide }) {
       {slide.lead ? <p className="lead"><Rich text={slide.lead} /></p> : null}
       <div className="cards">
         {slide.cards?.map((card, i) => (
-          <div className="rq-card reveal" key={card.tag} data-wide={i === (slide.cards?.length ?? 0) - 1 || undefined}>
+          <div className="rq-card reveal" key={card.tag} data-wide={((slide.cards?.length ?? 0) % 2 === 1 && i === (slide.cards?.length ?? 0) - 1) || undefined}>
             <span className="rq-tag">{card.tag}</span>
             <div>
               <h3>{card.title}</h3>
@@ -306,7 +306,7 @@ export default function SlideRenderer({
   }
 
   return (
-    <article className={`slide slide--${slide.layout}`} aria-label={slide.title}>
+    <article className={`slide slide--${slide.layout}${slide.roomy ? " roomy" : ""}`} aria-label={slide.title}>
       <header className="slide-head">
         <div className="eyebrow-row">
           <span className="eyebrow">{slide.eyebrow}</span>
