@@ -31,6 +31,8 @@ export interface TableData {
   highlight?: number[];
   /** Zero-based column indices that should be rendered with tabular numerals. */
   numeric?: number[];
+  /** Plain-language definition shown on hover for each column header. */
+  hints?: (string | undefined)[];
 }
 
 export interface Stage {
@@ -371,6 +373,13 @@ export const slides: Slide[] = [
         ["QuixBugs (out of distribution)", "28 of 31", "3", "7.7", "classic algorithm bugs"],
       ],
       numeric: [1, 2, 3],
+      hints: [
+        "Dataset and how its bugs were obtained",
+        "Bugs that contributed candidate patches",
+        "Visible tests available per bug",
+        "Hidden tests used to label patches as correct or overfitting",
+        "Where the bugs came from",
+      ],
     },
     footer: "These patches are the inputs to the execution-evidence stage that feeds the architecture above; features are listed in the Evidence slide. 6,083 labelled plausible patches total (5,453 correct / 478 overfitting / 152 ambiguous); 6,060 after removing 23 documented exclusions. 147 rather than 148 HumanEvalFix bugs contribute patches: HumanEval/129#hef produced NaN logits on the Apple GPU in both float16 and bfloat16 and was excluded.",
   },
@@ -398,7 +407,7 @@ export const slides: Slide[] = [
         heading: "Protocol & metrics",
         kicker: "three seeds",
         bullets: [
-          { text: "Three seeds, each with its own stratified split; mean ± standard deviation." },
+          { text: "Three seeds, each with its own stratified split. Mean ± sd." },
           { text: "Paired bootstrap over problems, 2,000 resamples, full model versus each baseline." },
           { text: "Macro-F1; false-accept rate; correct-patch recall; abstention precision and recall; AUROC; expected calibration error." },
           { text: "Per subset: HumanEvalFix, MBPP+ mutants, each ambiguous-variant kind, QuixBugs." },
@@ -407,7 +416,7 @@ export const slides: Slide[] = [
     ],
     callout: {
       label: "Honest reimplementation",
-      text: "PATCH-SIM, ODS and Prism target Java / Defects4J; Invalidator needs a reference fix; SpecFix and Code-MUE need a paid API or different generated programs. We reimplement each core signal here instead of quoting numbers from papers that used different bugs.",
+      text: "PATCH-SIM/ODS/Prism target Java, Invalidator needs a reference fix, SpecFix/Code-MUE need a paid API. Each core signal is reimplemented here on identical Python data.",
     },
   },
 
@@ -433,6 +442,33 @@ export const slides: Slide[] = [
   },
 
   {
+    id: "reading-key",
+    eyebrow: "Results · reading key",
+    title: "What every reported number means",
+    layout: "table",
+    badge: "READING KEY",
+    lead: "All results use 6,060 labelled plausible patches from held-out test bugs. “±” is standard deviation over three independently seeded runs; a 95% CI is a bootstrap interval over problems.",
+    table: {
+      columns: ["Metric", "What it measures", "Read it as"],
+      rows: [
+        ["Macro-F1", "Mean F1 across CORRECT, OVERFITTING and SPEC-AMBIGUOUS; balances precision and recall in each class.", "higher is better"],
+        ["False accept", "Share of OVERFITTING patches wrongly accepted as correct - the safety risk.", "lower is safer"],
+        ["Correct recall", "Share of truly CORRECT patches that the reviewer accepts - the usefulness cost.", "higher is better"],
+        ["Abstain P / R", "Precision / recall of the SPEC-AMBIGUOUS verdict, i.e. the abstention.", "higher is better"],
+        ["AUROC", "How well a score ranks silent-input cases, without choosing a threshold.", "0.5 is chance"],
+        ["Δ macro-F1 / p", "Full model minus baseline; negative Δ with small p means the baseline wins.", "sign matters"],
+        ["6,060 patches", "Plausible test-passing candidate repairs remaining after documented exclusions.", "context"],
+      ],
+    },
+    callout: {
+      label: "Why these metrics",
+      text: "Accuracy would be misleading: most patches are CORRECT, so accepting everything scores well while accepting every overfitting patch. Macro-F1 and false accept expose that failure.",
+      tone: "accent",
+    },
+    footer: "False accept and correct recall are always read together: a safe reviewer that rejects everything is not useful. Full definitions in report §7.",
+  },
+
+  {
     id: "main-results",
     eyebrow: "11 · Results",
     title: "Main comparison on the test split",
@@ -453,6 +489,14 @@ export const slides: Slide[] = [
       ],
       highlight: [1, 6, 7],
       numeric: [1, 2, 3, 4, 5],
+      hints: [
+        "A baseline rule or variant of the learned reviewer",
+        "Mean F1 over the three verdict classes - higher is better",
+        "Overfitting patches accepted as correct - lower is safer",
+        "Correct patches the method accepts - higher is better",
+        "Precision of the SPEC-AMBIGUOUS verdict - higher is better",
+        "Recall of the SPEC-AMBIGUOUS verdict - higher is better",
+      ],
     },
     footer: "Source: results/final/summary.md and results/final_judge/summary.md (3 seeds, mean ± sd). Main table shown without accuracy; see report §7.",
     callout: {
@@ -481,6 +525,12 @@ export const slides: Slide[] = [
       ],
       highlight: [1, 5],
       numeric: [1, 2, 3],
+      hints: [
+        "Baseline rule or variant of the reviewer",
+        "F1 on guard-removal variants, where ambiguity is guaranteed",
+        "F1 on silent-edge variants, where ambiguity is only observed",
+        "F1 on inputs where at least two candidate patches disagree",
+      ],
     },
     footer: "Guard-removal F1 of 1.000 is largely a construction artifact: ambiguity is guaranteed there. Silent-edge variants and the disagreeing slice are the informative comparisons. Source: results/final/summary.md.",
     callout: {
@@ -509,6 +559,12 @@ export const slides: Slide[] = [
       ],
       highlight: [0],
       numeric: [1, 2, 3],
+      hints: [
+        "Full model with one component removed - compare with the first row",
+        "Mean F1 over the three verdict classes - higher is better",
+        "Overfitting patches accepted as correct - lower is safer",
+        "Correct patches accepted - higher is better",
+      ],
     },
     footer: "The code encoder alone is the weakest variant. The report's reading: execution evidence, not the code encoder alone, carries most of the signal. Source: results/final/summary.md.",
     callout: {
@@ -535,6 +591,12 @@ export const slides: Slide[] = [
         ["llm_judge", "+0.000", "[−0.167, +0.089]", "0.920"],
       ],
       numeric: [1, 3],
+      hints: [
+        "Baseline compared with the full model",
+        "Full model minus baseline macro-F1 - negative means the baseline wins",
+        "Bootstrap interval for the difference - intervals excluding zero are reliable",
+        "Chance of seeing this difference if there were no real difference",
+      ],
     },
     footer: "Every difference is significant and negative; LLM-as-judge is a coin flip vs the full model. Source: results/final/summary.md, results/final_judge/summary.md.",
     callout: {
@@ -565,6 +627,10 @@ export const slides: Slide[] = [
       ],
       numeric: [1],
       highlight: [2, 3],
+      hints: [
+        "Signal used to locate inputs where the specification is silent",
+        "AUROC: 0.5 is chance, 1.0 is perfect separation",
+      ],
     },
     footer: "Permutation test at α = 0.05: false-alarm rate on determined inputs 0.000; power on silent inputs 0.005 (0.049 on silent inputs with disagreement). Per rewording w1 / w2 / w3: false alarm 0.000 / 0.000 / 0.000; power on silent-with-disagreement 0.053 / 0.000 / 0.000. Source: results/wording_full/summary.json.",
     callout: {

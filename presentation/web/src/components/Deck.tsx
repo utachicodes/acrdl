@@ -102,15 +102,12 @@ export default function Deck() {
         </div>
       </div>
 
-      <div className="stage-shell">
+      <div className="stage">
         <div
-          className="stage"
-          style={{ width: SLIDE_W * scale, height: SLIDE_H * scale }}
+          className="stage-shell"
+          style={{ width: SLIDE_W, height: SLIDE_H, transform: `scale(${scale})` }}
         >
-          <div
-            className="slide-shell"
-            style={{ width: SLIDE_W, height: SLIDE_H, transform: `scale(${scale})` }}
-          >
+          <div className="slide-shell">
             <SlideRenderer slide={current} index={index} total={slides.length} />
           </div>
         </div>

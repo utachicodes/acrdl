@@ -5,11 +5,12 @@ import { TOY_TASKS } from "@/lib/tasks";
 import type { DemoResponse } from "@/lib/demo-parser";
 import type { ParsedBug, ParsedPatch, Verdict } from "@/lib/demo-parser";
 
-type Method = "tests_only" | "disagreement";
+type Method = "tests_only" | "disagreement" | "llm_judge";
 
 const METHODS: Array<{ id: Method; label: string; note: string }> = [
   { id: "tests_only", label: "Tests only", note: "Accepts every patch that passes the visible tests." },
   { id: "disagreement", label: "Disagreement rule", note: "Calls a bug ambiguous when candidates split into behaviours, and rejects patches that disagree with the consensus." },
+  { id: "llm_judge", label: "LLM judge, local 1.5B", note: "Qwen2.5-Coder-1.5B-Instruct reads the spec, buggy code and patch, then answers CORRECT, OVERFITTING or AMBIGUOUS." },
 ];
 
 function isOverfitting(p: ParsedPatch): boolean {
@@ -41,11 +42,15 @@ export default function CompareReview() {
   const [data, setData] = useState<DemoResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [judgeVerdicts, setJudgeVerdicts] = useState<Record<string, string>>({});
+  const [judgeSource, setJudgeSource] = useState<string | null>(null);
 
   async function run() {
     setLoading(true);
     setError(null);
     setData(null);
+    setJudgeVerdicts({});
+    setJudgeSource(null);
     try {
       const response = await fetch("/api/demo", {
         method: "POST",
@@ -55,6 +60,17 @@ export default function CompareReview() {
       const payload = await response.json();
       if (!response.ok) throw new Error(payload?.message || `HTTP ${response.status}`);
       setData(payload as DemoResponse);
+      if (method === "llm_judge") {
+        const jr = await fetch("/api/judge", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ task }),
+        });
+        const jp = await jr.json();
+        if (!jr.ok) throw new Error(jp?.message || `Judge HTTP ${jr.status}`);
+        setJudgeVerdicts(jp.verdicts as Record<string, string>);
+        setJudgeSource(jp.source as string);
+      }
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "The comparison could not be run.");
     } finally {
@@ -68,7 +84,9 @@ export default function CompareReview() {
           bug: bug.taskId,
           patch: patch.id,
           acrdl: patch.verdict,
-          other: otherVerdict(method, patch, bug),
+          other: method === "llm_judge"
+            ? (judgeVerdicts[patch.id] as Verdict) ?? "UNKNOWN"
+            : otherVerdict(method, patch, bug),
           agreement: patch.agreement,
           cluster: patch.cluster,
         })),
@@ -119,6 +137,7 @@ export default function CompareReview() {
             <h2 className="section-title">Verdicts side by side</h2>
             <p className="small muted">
               {rows.length} patches, {differences} disagreements with {chosen.label.toLowerCase()}.
+              {judgeSource ? ` Judge source: ${judgeSource}.` : null}
             </p>
           </div>
           <div className="table-scroll">

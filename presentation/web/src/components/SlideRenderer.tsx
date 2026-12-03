@@ -47,8 +47,9 @@ function Table({ data }: { data: TableData }) {
         <thead>
           <tr>
             {data.columns.map((c, i) => (
-              <th key={i} className={numeric.has(i) ? "num" : undefined}>
+              <th key={i} className={numeric.has(i) ? "num" : undefined} title={data.hints?.[i]}>
                 <Rich text={c} />
+                {data.hints?.[i] ? <span className="th-help" aria-hidden="true">?</span> : null}
               </th>
             ))}
           </tr>
