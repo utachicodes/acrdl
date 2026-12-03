@@ -503,7 +503,7 @@ const baseSlides: Slide[] = [
     charts: [
       {
         kind: "stack",
-        title: "6,060 labelled plausible patches (test split source)",
+        title: "6,060 labelled plausible patches, by class",
         caption: "Class imbalance is the point: accuracy would reward accepting everything.",
         segments: [
           { label: "CORRECT", value: 5433, tone: "good" },
