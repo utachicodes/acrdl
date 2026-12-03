@@ -124,25 +124,30 @@ export const slides: Slide[] = [
         kicker: "wrong, but plausible",
         code:
           "def average(numbers):\n" +
-          "    total = 0\n" +
-          "    for x in numbers:\n" +
-          "        total += x\n" +
-          "    if numbers == [1, 2]:   # visible test\n" +
+          "    if numbers == [1, 2]:       # visible test\n" +
           "        return 1.5\n" +
-          "    return total / len(numbers)",
-        caption: "The failing input is special-cased; behaviour elsewhere can change silently.",
+          "    if numbers == [3, 4, 5]:    # visible test\n" +
+          "        return 4.0\n" +
+          "    return 0.0                  # every other input",
+        bullets: [
+          { text: "A test-only reviewer accepts this patch. The failing case passes, but intended behaviour is gone." },
+        ],
+        caption: "Both visible tests pass. Every other list returns 0.0.",
       },
       {
         heading: "Underspecification",
         kicker: "no single correct answer",
         code:
           "def average(numbers):\n" +
-          '    """Return the arithmetic mean of a list of numbers."""',
+          '    """Return the arithmetic mean of a list."""\n' +
+          "    if not numbers:\n" +
+          "        return 0.0\n" +
+          "    return sum(numbers) / len(numbers)",
         bullets: [
-          { text: "average([]): return 0.0, return None, or raise ValueError?" },
-          { text: "The docstring does not say. Every patch that removes the crash is consistent with the spec, so tests cannot choose." },
+          { text: "average([]): 0.0, None, or ValueError? The docstring does not say." },
+          { text: "This patch silently picks one. Tests cannot choose between readings." },
         ],
-        caption: "The right verdict names the silent input - it does not guess a behaviour for the developer.",
+        caption: "The verdict should be spec-ambiguous, with [] reported as the witness input.",
       },
     ],
     footer: "A November 2026 study of coding agents on SWE-Gym found that about a quarter of test-passing patches are wrong (report §2). Prior patch-correctness work addresses only the first failure mode.",

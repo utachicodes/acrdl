@@ -18,8 +18,8 @@ needed for the reported evaluation. (Re-generating patches from scratch with
 Qwen2.5-Coder-1.5B additionally needs torch + a GPU/network and several hours; it is
 a separate step, `acrdl build-dataset`, not run by this script.)
 
-AI disclosure: see AI_DISCLOSURE.md. No Claude/Anthropic was used; all code and
-numbers are produced by this pipeline.
+AI disclosure: see AI_DISCLOSURE.md. All code and numbers in this
+submission are produced by this reproducible pipeline.
 
 Flags:
   --smoke      fast sanity check (hashing encoder, 1 epoch, 1 seed, few records)

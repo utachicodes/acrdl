@@ -19,7 +19,7 @@ from pathlib import Path
 
 from pptx import Presentation
 from pptx.dml.color import RGBColor
-from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
+from pptx.enum.text import PP_ALIGN
 from pptx.util import Inches, Pt
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -132,7 +132,6 @@ def table(slide, data, y):
     cols = data["columns"]
     rows = data["rows"]
     w = CW / len(cols)
-    tf = box(slide, M, y, w, 0.3)
     for i, c in enumerate(cols):
         para(box(slide, M + i * w, y, w - 0.05, 0.3), c, 10.5, True, MUTED, first=True, after=0)
     ry = y + 0.38
@@ -163,7 +162,8 @@ def build(deck, slides):
                  RGBColor(0x9C, 0xC7, 0xD2), first=True, after=0)
             para(box(slide, M, 1.35, CW - 0.5, 1.8), clean(s["title"]), 40, True,
                  PAPER, HEAD, after=0)
-            para(box(slide, M, 3.35, CW - 1, 0.6), "Ambiguity-aware assessment of LLM-generated patches",
+            para(box(slide, M, 3.35, CW - 1, 0.6),
+                 "Ambiguity-aware assessment of LLM-generated patches",
                  19, False, RGBColor(0xD6, 0xE6, 0xEA), first=True, after=0)
             facts = [("6,060", "labelled plausible patches"), ("3", "verdicts per patch"),
                      ("0", "developer fixes needed")]
@@ -218,7 +218,8 @@ def build(deck, slides):
             cw = (CW - 0.4) / max(len(cols), 1)
             for i, c in enumerate(cols):
                 x = M + i * (cw + 0.4)
-                para(box(slide, x, y, cw, 0.5), c["heading"], 19, True, INK, HEAD, first=True, after=0)
+                para(box(slide, x, y, cw, 0.5), c["heading"], 19, True, INK, HEAD,
+                     first=True, after=0)
                 if c.get("kicker"):
                     para(box(slide, x, y + 0.52, cw, 0.3), c["kicker"], 11.5, True, ACCENT,
                          first=True, after=0)
@@ -244,7 +245,8 @@ def build(deck, slides):
                 para(pts_tf, "•  " + clean(p), 14, False, INK,
                      after=9, first=(i == 0))
             rx = M + CW * 0.66
-            para(box(slide, rx, y, CW * 0.34, 0.3), "Repository", 11, True, MUTED, first=True, after=0)
+            para(box(slide, rx, y, CW * 0.34, 0.3), "Repository", 11, True, MUTED,
+                 first=True, after=0)
             para(box(slide, rx, y + 0.35, CW * 0.34, 0.6), clean(cl.get("repo", "")),
                  12, False, ACCENT, first=True, after=0)
             para(box(slide, rx, y + 1.1, CW * 0.34, 0.3), "Reproduce", 11, True, MUTED,
