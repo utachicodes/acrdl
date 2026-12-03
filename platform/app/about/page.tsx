@@ -179,11 +179,11 @@ export default function AboutPage() {
             <span>acrdl package, configs, scripts and tests</span>
           </a>
           <Link href="/results">
-            <strong>Benchmark results →</strong>
+            <strong>Benchmark results</strong>
             <span>The parsed main comparison table</span>
           </Link>
           <Link href="/">
-            <strong>Run a review →</strong>
+            <strong>Run a review</strong>
             <span>Execute the offline toy demo in your browser</span>
           </Link>
         </div>

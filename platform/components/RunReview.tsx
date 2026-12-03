@@ -15,7 +15,7 @@ function VerdictBadge({ verdict }: { verdict: Verdict }) {
 }
 
 function DisplayNumber({ value }: { value: number | null }) {
-  return <>{value === null ? <span className="muted">—</span> : value.toFixed(2)}</>;
+  return <>{value === null ? <span className="muted">n/a</span> : value.toFixed(2)}</>;
 }
 
 function BugReport({ bug }: { bug: ParsedBug }) {
@@ -61,8 +61,8 @@ function BugReport({ bug }: { bug: ParsedBug }) {
                 <td>{patch.plausible ? "yes" : "no"}</td>
                 <td><DisplayNumber value={patch.preservation} /></td>
                 <td><DisplayNumber value={patch.agreement} /></td>
-                <td>{patch.cluster === null ? <span className="muted">—</span> : patch.cluster}</td>
-                <td>{patch.hardcodedLiteral === null ? <span className="muted">—</span> : patch.hardcodedLiteral}</td>
+                <td>{patch.cluster === null ? <span className="muted">n/a</span> : patch.cluster}</td>
+                <td>{patch.hardcodedLiteral === null ? <span className="muted">n/a</span> : patch.hardcodedLiteral}</td>
                 <td><VerdictBadge verdict={patch.verdict} /></td>
               </tr>
             ))}
@@ -128,12 +128,12 @@ export default function RunReview() {
   return (
     <>
       <section className="hero">
-        <div className="eyebrow">Interactive demo · acrdl offline reviewer</div>
+        <div className="eyebrow">Interactive demo, acrdl offline reviewer</div>
         <h1>Run a review</h1>
         <p className="hero-lead">
           Pick a toy bug and see <code>acrdl</code>&apos;s reviewer judge each scripted repair
           candidate: correct, overfitting or spec-ambiguous. This is the project&apos;s own
-          reviewer output on a fixed allowlisted set of toy tasks — nothing is invented.
+          reviewer output on a fixed allowlisted set of toy tasks. Nothing is invented.
           It runs the real <code>acrdl demo</code> in a time-limited subprocess where a backend
           is available; on this hosted copy it shows real output captured on a machine where
           acrdl runs (labelled below).
@@ -158,7 +158,7 @@ export default function RunReview() {
             >
               {TOY_TASKS.map((item) => (
                 <option key={item.id} value={item.id}>
-                  {item.id} — {item.entryPoint}()
+                  {item.id} ({item.entryPoint}())
                 </option>
               ))}
             </select>
@@ -174,9 +174,9 @@ export default function RunReview() {
             disabled={status === "loading"}
           >
             {status === "loading" ? (
-              <><span className="spinner" aria-hidden="true" /> Running…</>
+              <><span className="spinner" aria-hidden="true" /> Running</>
             ) : (
-              "Run review →"
+              "Run review"
             )}
           </button>
         </div>
@@ -197,7 +197,7 @@ export default function RunReview() {
       {status === "loading" && (
         <div className="notice notice-info" role="status" aria-live="polite">
           <span className="spinner" aria-hidden="true" />
-          Executing the demo and collecting execution evidence…
+          Executing the demo and collecting execution evidence
         </div>
       )}
 
@@ -214,7 +214,7 @@ export default function RunReview() {
               <div>
                 <h2 id="verdict-summary-heading" className="section-title">Verdict summary</h2>
                 <p className="small muted">
-                  {data.taskId} · {data.fuzzInputs} fuzzed inputs per bug · wall time{" "}
+                  {data.taskId}, {data.fuzzInputs} fuzzed inputs per bug, wall time{" "}
                   {(data.elapsedMs / 1000).toFixed(1)} s
                 </p>
               </div>
